@@ -1,2 +1,0 @@
-# yash-softek
-vyaparkhata pro
