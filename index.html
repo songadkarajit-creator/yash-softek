@@ -6,6 +6,9 @@
 <meta name="theme-color" content="#0f172a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./icon-192.png">
 <title>व्यापारखाता प्रो v2 (VyaparKhata Pro Cloud) — Tally-like GST Accounting</title>
 <!-- Supabase JS v2 (Cloud मोडसाठी; ऑफलाइनमध्ये अॅप आपोआप लोकल कॅशवर चालते) -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -402,7 +405,7 @@
 
     <div class="mode-bar">
       <span id="connStatusText">स्थिती तपासत आहे...</span>
-      <button class="btn btn-sm btn-outline" onclick="openCloudConfigModal()">Supabase सेटिंग</button>
+      <div style="display:flex;gap:6px;align-items:center;"><button id="pwaInstallBtn" class="btn btn-sm btn-success hidden" onclick="triggerPwaInstall()">अॅप इन्स्टॉल</button><button class="btn btn-sm btn-outline" onclick="openCloudConfigModal()">Supabase सेटिंग</button></div>
     </div>
 
     <div class="auth-tabs">
@@ -565,7 +568,7 @@
    Supabase Dashboard -> Project Settings -> API मधून कॉपी करून इथे टाका.
    महत्त्वाचे: फक्त Public/Anon किंवा Publishable key टाका. service_role कधीही नाही!
    ============================================================================ */
-const DEFAULT_SUPABASE_URL = "https://YOUR_PROJECT_REF.supabase.co";
+const DEFAULT_SUPABASE_URL = "https://tadfppkdrakrkjjkpknf.supabase.co";
 const DEFAULT_SUPABASE_ANON_KEY = "YOUR_PUBLIC_ANON_OR_PUBLISHABLE_KEY";
 
 const CONFIG_KEY = "vyaparkhata_v2_sb_config";
@@ -2957,6 +2960,37 @@ function showModal(html) {
 function closeModal() {
   const root = document.getElementById("modalRoot");
   root.classList.add("hidden"); root.innerHTML = "";
+}
+
+/* ==================== PWA SERVICE WORKER & INSTALL ==================== */
+let deferredInstallPrompt = null;
+window.addEventListener("beforeinstallprompt", (e) => {
+  e.preventDefault();
+  deferredInstallPrompt = e;
+  const btn = document.getElementById("pwaInstallBtn");
+  if (btn) btn.classList.remove("hidden");
+});
+window.addEventListener("appinstalled", () => {
+  deferredInstallPrompt = null;
+  const btn = document.getElementById("pwaInstallBtn");
+  if (btn) btn.classList.add("hidden");
+  toast("व्यापारखाता प्रो फोनवर इन्स्टॉल झाले!", "success");
+});
+async function triggerPwaInstall() {
+  if (!deferredInstallPrompt) {
+    toast("Chrome मेनूमधील Install app पर्याय वापरा.", "warning");
+    return;
+  }
+  deferredInstallPrompt.prompt();
+  await deferredInstallPrompt.userChoice;
+  deferredInstallPrompt = null;
+  const btn = document.getElementById("pwaInstallBtn");
+  if (btn) btn.classList.add("hidden");
+}
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js").catch(() => {});
+  });
 }
 
 (async function boot() {
