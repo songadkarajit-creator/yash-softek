@@ -1,0 +1,2979 @@
+<!DOCTYPE html>
+<html lang="mr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0f172a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>व्यापारखाता प्रो v2 (VyaparKhata Pro Cloud) — Tally-like GST Accounting</title>
+<!-- Supabase JS v2 (Cloud मोडसाठी; ऑफलाइनमध्ये अॅप आपोआप लोकल कॅशवर चालते) -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  :root {
+    --bg: #f1f5f9;
+    --surface: #ffffff;
+    --surface-2: #f8fafc;
+    --sidebar: #0f172a;
+    --sidebar-hover: #1e293b;
+    --primary: #2563eb;
+    --primary-dark: #1d4ed8;
+    --primary-soft: #eff6ff;
+    --accent: #0f766e;
+    --success: #16a34a;
+    --success-soft: #f0fdf4;
+    --warning: #d97706;
+    --warning-soft: #fffbeb;
+    --danger: #dc2626;
+    --danger-soft: #fef2f2;
+    --text: #0f172a;
+    --text-muted: #64748b;
+    --border: #e2e8f0;
+    --shadow: 0 1px 3px rgba(15,23,42,0.08), 0 1px 2px rgba(15,23,42,0.04);
+    --shadow-lg: 0 10px 25px rgba(15,23,42,0.14);
+    --radius: 12px;
+    --nav-h: 64px;
+    --topbar-h: 62px;
+    --sidebar-w: 256px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  html, body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans Devanagari", "Nirmala UI", "Mangal", Roboto, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 14px;
+    line-height: 1.45;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  button, input, select, textarea { font-family: inherit; font-size: 14px; }
+  button { cursor: pointer; border: none; background: none; transition: all 0.15s ease; }
+  button:disabled { opacity: 0.55; cursor: not-allowed; }
+  .hidden { display: none !important; }
+
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 99px; }
+
+  /* ---------------- LOGIN / ONBOARDING ---------------- */
+  #loginScreen {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+    background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 58%, #0f766e 100%);
+  }
+
+  .login-card {
+    background: var(--surface);
+    width: 100%;
+    max-width: 490px;
+    border-radius: 20px;
+    padding: 26px 22px;
+    box-shadow: 0 25px 60px rgba(0,0,0,0.38);
+  }
+
+  .brand-row { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+  .brand-icon {
+    width: 46px; height: 46px; border-radius: 14px;
+    background: linear-gradient(135deg, #2563eb, #0f766e);
+    color: #fff; display: flex; align-items: center; justify-content: center;
+    font-weight: 800; font-size: 19px; flex-shrink: 0;
+  }
+  .brand-title { font-size: 20px; font-weight: 800; color: var(--text); }
+  .brand-sub { font-size: 12px; color: var(--text-muted); }
+
+  .mode-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 8px 12px; border-radius: 10px; margin-bottom: 14px;
+    background: var(--surface-2); border: 1px solid var(--border); font-size: 12px;
+  }
+
+  .auth-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 14px; }
+  .auth-tab {
+    padding: 8px 10px; border-radius: 9px; font-weight: 700; font-size: 13px;
+    background: var(--surface-2); color: var(--text-muted); border: 1px solid var(--border);
+  }
+  .auth-tab.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+  .demo-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 0; }
+  .demo-chip {
+    border: 1px solid var(--border); background: var(--surface-2);
+    border-radius: 10px; padding: 9px 10px; text-align: left;
+  }
+  .demo-chip:hover { border-color: var(--primary); background: var(--primary-soft); }
+  .demo-chip strong { display: block; font-size: 12px; color: var(--primary-dark); }
+  .demo-chip span { font-size: 11px; color: var(--text-muted); }
+
+  .divider {
+    display: flex; align-items: center; gap: 10px; margin: 14px 0;
+    color: var(--text-muted); font-size: 12px;
+  }
+  .divider::before, .divider::after { content: ""; flex: 1; height: 1px; background: var(--border); }
+
+  /* ---------------- FORMS & BUTTONS ---------------- */
+  .field { margin-bottom: 11px; }
+  .field label { display: block; font-size: 12px; font-weight: 600; color: #334155; margin-bottom: 4px; }
+  .input, .select, .textarea {
+    width: 100%; padding: 9px 11px; border: 1px solid #cbd5e1;
+    border-radius: 9px; background: #fff; color: var(--text); outline: none;
+  }
+  .input:focus, .select:focus, .textarea:focus {
+    border-color: var(--primary); box-shadow: 0 0 0 3px rgba(37,99,235,0.12);
+  }
+  .form-row { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .form-row-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    padding: 9px 14px; border-radius: 9px; font-weight: 600; font-size: 13px; white-space: nowrap;
+  }
+  .btn-primary { background: var(--primary); color: #fff; }
+  .btn-primary:hover { background: var(--primary-dark); }
+  .btn-success { background: var(--success); color: #fff; }
+  .btn-success:hover { background: #15803d; }
+  .btn-danger { background: var(--danger); color: #fff; }
+  .btn-danger:hover { background: #b91c1c; }
+  .btn-warning { background: var(--warning); color: #fff; }
+  .btn-dark { background: var(--sidebar); color: #fff; }
+  .btn-outline { background: #fff; border: 1px solid #cbd5e1; color: var(--text); }
+  .btn-outline:hover { background: var(--surface-2); }
+  .btn-sm { padding: 6px 10px; font-size: 12px; border-radius: 7px; }
+  .btn-block { width: 100%; }
+  .btn-wa { background: #16a34a; color: #fff; text-decoration: none; }
+
+  /* ---------------- APP SHELL ---------------- */
+  #appShell { display: flex; min-height: 100vh; }
+
+  .sidebar {
+    width: var(--sidebar-w); background: var(--sidebar); color: #e2e8f0;
+    display: flex; flex-direction: column; position: fixed;
+    top: 0; left: 0; bottom: 0; z-index: 40; transition: transform 0.25s ease;
+  }
+  .sidebar-head {
+    padding: 16px; border-bottom: 1px solid rgba(255,255,255,0.08);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .sidebar-brand { display: flex; align-items: center; gap: 10px; }
+  .sidebar-brand .brand-icon { width: 36px; height: 36px; font-size: 15px; border-radius: 10px; }
+  .sidebar-brand strong { font-size: 14px; color: #fff; display: block; line-height: 1.2; }
+  .sidebar-brand small { font-size: 11px; color: #94a3b8; }
+
+  .sidebar-nav { flex: 1; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 3px; }
+  .nav-item {
+    display: flex; align-items: center; gap: 10px; padding: 10px 12px;
+    border-radius: 9px; color: #cbd5e1; font-size: 13px; font-weight: 500;
+    text-align: left; width: 100%;
+  }
+  .nav-item:hover { background: var(--sidebar-hover); color: #fff; }
+  .nav-item.active { background: var(--primary); color: #fff; font-weight: 600; }
+  .nav-item svg { width: 18px; height: 18px; flex-shrink: 0; }
+
+  .sidebar-foot {
+    padding: 12px; border-top: 1px solid rgba(255,255,255,0.08);
+    font-size: 11px; color: #94a3b8;
+  }
+
+  .main-wrap { flex: 1; margin-left: var(--sidebar-w); min-width: 0; display: flex; flex-direction: column; }
+
+  .topbar {
+    position: sticky; top: 0; z-index: 30; height: var(--topbar-h);
+    background: rgba(255,255,255,0.96); backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--border); padding: 0 16px;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  }
+  .topbar-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .menu-btn {
+    display: none; width: 36px; height: 36px; border-radius: 9px;
+    align-items: center; justify-content: center;
+    background: var(--surface-2); border: 1px solid var(--border); color: var(--text);
+  }
+  .biz-heading { min-width: 0; }
+  .biz-heading strong { display: block; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .biz-heading small { display: block; font-size: 11px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .topbar-right { display: flex; align-items: center; gap: 7px; flex-shrink: 0; }
+
+  .pill {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 4px 10px; border-radius: 99px; font-size: 11px; font-weight: 700; white-space: nowrap;
+  }
+  .pill-green { background: var(--success-soft); color: #15803d; border: 1px solid #bbf7d0; }
+  .pill-amber { background: var(--warning-soft); color: #b45309; border: 1px solid #fde68a; }
+  .pill-red { background: var(--danger-soft); color: #b91c1c; border: 1px solid #fecaca; }
+  .pill-blue { background: var(--primary-soft); color: var(--primary-dark); border: 1px solid #bfdbfe; }
+  .pill-slate { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
+  .dot-green { background: #16a34a; }
+  .dot-amber { background: #d97706; }
+  .dot-red { background: #dc2626; }
+
+  .content { padding: 18px; max-width: 1240px; width: 100%; margin: 0 auto; padding-bottom: 40px; }
+
+  .status-banner {
+    padding: 10px 14px; border-radius: 10px; margin-bottom: 14px;
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 10px; font-size: 13px; font-weight: 600; flex-wrap: wrap;
+  }
+
+  /* ---------------- CARDS, KPIS, GRIDS ---------------- */
+  .card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 16px; box-shadow: var(--shadow); margin-bottom: 14px;
+  }
+  .card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }
+  .card-title { font-size: 15px; font-weight: 700; color: var(--text); }
+  .card-sub { font-size: 12px; color: var(--text-muted); }
+
+  .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 14px; }
+  .kpi {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 14px; box-shadow: var(--shadow);
+  }
+  .kpi-label { font-size: 12px; color: var(--text-muted); font-weight: 600; margin-bottom: 4px; }
+  .kpi-val { font-size: 20px; font-weight: 800; letter-spacing: -0.02em; }
+  .kpi-note { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+  .text-green { color: #15803d; }
+  .text-red { color: #dc2626; }
+  .text-blue { color: #1d4ed8; }
+  .text-amber { color: #b45309; }
+  .text-muted { color: var(--text-muted); }
+
+  .quick-actions { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 14px; }
+  .qa-btn {
+    padding: 13px 12px; border-radius: 12px; color: #fff; font-weight: 700; font-size: 13px;
+    display: flex; align-items: center; justify-content: center; gap: 7px; box-shadow: var(--shadow);
+  }
+  .qa-sale { background: linear-gradient(135deg, #2563eb, #1d4ed8); }
+  .qa-purchase { background: linear-gradient(135deg, #7c3aed, #6d28d9); }
+  .qa-receipt { background: linear-gradient(135deg, #16a34a, #15803d); }
+  .qa-payment { background: linear-gradient(135deg, #ea580c, #c2410c); }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+
+  /* ---------------- TABLES & TABS ---------------- */
+  .table-wrap { width: 100%; overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { padding: 9px 10px; text-align: left; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { background: var(--surface-2); color: #334155; font-weight: 700; font-size: 12px; white-space: nowrap; }
+  tr:hover td { background: #fafcff; }
+  .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+  .tabs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 12px; border-bottom: 1px solid var(--border); }
+  .tab-btn { padding: 7px 13px; border-radius: 8px; font-size: 13px; font-weight: 600; color: var(--text-muted); white-space: nowrap; }
+  .tab-btn:hover { background: var(--surface-2); color: var(--text); }
+  .tab-btn.active { background: var(--primary); color: #fff; }
+
+  /* ---------------- CALENDAR ---------------- */
+  .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
+  .cal-head { text-align: center; font-size: 11px; font-weight: 700; color: var(--text-muted); padding: 6px 0; }
+  .cal-cell {
+    min-height: 58px; border: 1px solid var(--border); border-radius: 9px; padding: 6px;
+    background: #fff; cursor: pointer; display: flex; flex-direction: column; justify-content: space-between;
+  }
+  .cal-cell:hover { border-color: var(--primary); background: var(--primary-soft); }
+  .cal-cell.other { background: #f8fafc; opacity: 0.45; }
+  .cal-cell.today { border-color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); }
+  .cal-cell.selected { background: #dbeafe; border-color: var(--primary-dark); }
+  .cal-day-num { font-size: 12px; font-weight: 700; }
+  .cal-dots { display: flex; gap: 3px; flex-wrap: wrap; margin-top: 4px; }
+  .cal-badge { font-size: 10px; padding: 1px 4px; border-radius: 4px; font-weight: 700; }
+  .cb-v { background: #dbeafe; color: #1d4ed8; }
+  .cb-r { background: #fef3c7; color: #b45309; }
+
+  /* ---------------- HOTEL TABLES ---------------- */
+  .hotel-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(125px, 1fr)); gap: 10px; }
+  .hotel-table-card {
+    border: 2px solid var(--border); border-radius: 12px; padding: 12px;
+    text-align: center; cursor: pointer; background: #fff;
+  }
+  .hotel-table-card.busy { border-color: #f59e0b; background: #fffbeb; }
+  .hotel-table-card.active { border-color: var(--primary); background: var(--primary-soft); }
+
+  /* ---------------- BOTTOM NAV & OVERLAY ---------------- */
+  .bottom-nav {
+    display: none; position: fixed; left: 0; right: 0; bottom: 0; height: var(--nav-h);
+    background: #fff; border-top: 1px solid var(--border); z-index: 35;
+    grid-template-columns: repeat(5, 1fr); box-shadow: 0 -2px 10px rgba(0,0,0,0.06);
+  }
+  .bnav-btn {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 3px; font-size: 11px; font-weight: 600; color: var(--text-muted);
+  }
+  .bnav-btn svg { width: 20px; height: 20px; }
+  .bnav-btn.active { color: var(--primary); }
+  .sidebar-overlay { display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.5); z-index: 38; }
+
+  /* ---------------- MODAL & LOADER ---------------- */
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(15,23,42,0.58); z-index: 60;
+    display: flex; align-items: center; justify-content: center; padding: 14px; overflow-y: auto;
+  }
+  .modal {
+    background: #fff; width: 100%; max-width: 680px; max-height: 92vh;
+    border-radius: 16px; display: flex; flex-direction: column; box-shadow: var(--shadow-lg); overflow: hidden;
+  }
+  .modal-lg { max-width: 880px; }
+  .modal-head {
+    padding: 14px 18px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  }
+  .modal-head h3 { font-size: 16px; font-weight: 800; }
+  .modal-body { padding: 16px 18px; overflow-y: auto; }
+  .modal-foot {
+    padding: 12px 18px; border-top: 1px solid var(--border);
+    display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; background: var(--surface-2);
+  }
+
+  #toastBox {
+    position: fixed; bottom: 78px; right: 16px; z-index: 95;
+    display: flex; flex-direction: column; gap: 8px; max-width: 360px;
+  }
+  .toast {
+    background: #0f172a; color: #fff; padding: 10px 14px; border-radius: 10px;
+    font-size: 13px; box-shadow: var(--shadow-lg);
+  }
+  .toast-success { border-left: 4px solid #22c55e; }
+  .toast-warning { border-left: 4px solid #f59e0b; }
+  .toast-danger { border-left: 4px solid #ef4444; }
+
+  #loadingOverlay {
+    position: fixed; inset: 0; background: rgba(15,23,42,0.45); z-index: 100;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .loader-box {
+    background: #fff; padding: 18px 24px; border-radius: 14px;
+    font-weight: 700; display: flex; align-items: center; gap: 10px; box-shadow: var(--shadow-lg);
+  }
+  .spinner {
+    width: 20px; height: 20px; border: 3px solid #cbd5e1; border-top-color: var(--primary);
+    border-radius: 50%; animation: spin 0.7s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ---------------- PRINT ---------------- */
+  .invoice-paper { background: #fff; color: #000; border: 1px solid #cbd5e1; padding: 20px; border-radius: 8px; margin: 0 auto; }
+  .invoice-paper.thermal-80 { max-width: 320px; padding: 12px; font-size: 12px; font-family: "Courier New", monospace; }
+  .invoice-paper.thermal-58 { max-width: 240px; padding: 8px; font-size: 11px; font-family: "Courier New", monospace; }
+  .inv-header { border-bottom: 2px solid #0f172a; padding-bottom: 10px; margin-bottom: 12px; display: flex; justify-content: space-between; gap: 12px; }
+  .inv-table th { background: #f1f5f9; color: #000; border: 1px solid #94a3b8; }
+  .inv-table td { border: 1px solid #cbd5e1; }
+  .inv-sep { border-top: 1px dashed #334155; margin: 8px 0; }
+
+  @media print {
+    body * { visibility: hidden !important; }
+    #printArea, #printArea * { visibility: visible !important; }
+    #printArea { position: fixed; top: 0; left: 0; right: 0; width: 100%; background: #fff; border: none; box-shadow: none; }
+    .no-print { display: none !important; }
+  }
+
+  @media (max-width: 960px) {
+    .kpi-grid, .quick-actions { grid-template-columns: repeat(2, 1fr); }
+    .grid-2 { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 780px) {
+    .sidebar { transform: translateX(-100%); }
+    .sidebar.open { transform: translateX(0); }
+    .sidebar-overlay.open { display: block; }
+    .main-wrap { margin-left: 0; }
+    .menu-btn { display: flex; }
+    .bottom-nav { display: grid; }
+    .content { padding: 12px; padding-bottom: 84px; }
+    .form-row, .form-row-3 { grid-template-columns: 1fr; }
+    .hide-mobile { display: none !important; }
+    .cal-cell { min-height: 48px; padding: 4px; }
+    .kpi-val { font-size: 17px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ==================== LOGIN / CLOUD + DEMO SCREEN ==================== -->
+<div id="loginScreen">
+  <div class="login-card">
+    <div class="brand-row">
+      <div class="brand-icon">व्या</div>
+      <div>
+        <div class="brand-title">व्यापारखाता प्रो v2</div>
+        <div class="brand-sub">VyaparKhata Pro — Cloud Multi-Tenant GST &amp; Accounting</div>
+      </div>
+    </div>
+
+    <div class="mode-bar">
+      <span id="connStatusText">स्थिती तपासत आहे...</span>
+      <button class="btn btn-sm btn-outline" onclick="openCloudConfigModal()">Supabase सेटिंग</button>
+    </div>
+
+    <div class="auth-tabs">
+      <button id="tabCloudAuth" class="auth-tab active" onclick="switchLoginTab('cloud')">क्लाउड लॉगिन (Live)</button>
+      <button id="tabDemoAuth" class="auth-tab" onclick="switchLoginTab('demo')">डेमो / ऑफलाइन चाचणी</button>
+    </div>
+
+    <!-- CLOUD LOGIN / ACTIVATE -->
+    <div id="cloudLoginPane">
+      <div id="cloudMissingWarn" class="status-banner hidden" style="background:var(--warning-soft);color:#b45309;border:1px solid #fde68a;font-size:12px;">
+        अजून Supabase URL आणि Publishable/Anon Key जोडलेली नाही. वर <strong>Supabase सेटिंग</strong> वरून पेस्ट करा किंवा सध्या <strong>डेमो / ऑफलाइन चाचणी</strong> वापरा.
+      </div>
+
+      <div class="field">
+        <label for="authEmail">ईमेल पत्ता (Email)</label>
+        <input id="authEmail" type="email" class="input" placeholder="shop@example.com" autocomplete="email">
+      </div>
+      <div class="field">
+        <label for="authPass">पासवर्ड (Password)</label>
+        <input id="authPass" type="password" class="input" placeholder="किमान ६ अक्षरे" autocomplete="current-password">
+      </div>
+
+      <div class="form-row">
+        <button class="btn btn-primary btn-block" onclick="cloudSignIn()">लॉगिन करा</button>
+        <button class="btn btn-outline btn-block" onclick="cloudSignUp()">नवीन खाते तयार करा</button>
+      </div>
+
+      <div class="divider">पहिल्यांदा Access Code जोडून व्यवसाय सुरू करा</div>
+      <p style="font-size:11px;color:var(--text-muted);text-align:center;">
+        लॉगिन केल्यानंतर तुमचा व्यवसाय आपोआप उघडेल, नवीन <strong>Access Code</strong> अॅक्टिव्हेट करता येईल, किंवा तुम्ही <code>super_admins</code> खात्यातून लॉगिन केल्यास थेट <strong>Super Admin पॅनेल</strong> उघडेल.
+      </p>
+    </div>
+
+    <!-- LOCAL DEMO PREVIEW -->
+    <div id="demoLoginPane" class="hidden">
+      <p style="font-size:12px;color:var(--text-muted);margin-bottom:8px;">
+        हा स्थानिक प्रिव्ह्यू मोड आहे—सगळा डेटा फक्त याच ब्राउझरमध्ये राहील. कोणत्याही व्यवसायावर टॅप करून लगेच तपासा:
+      </p>
+      <div class="demo-grid">
+        <button class="demo-chip" onclick="startLocalDemo('DEMO-2026')">
+          <strong>किराणा / व्यापारी</strong><span>DEMO-2026 • GST व स्टॉक</span>
+        </button>
+        <button class="demo-chip" onclick="startLocalDemo('PUMP-2026')">
+          <strong>पेट्रोल पंप</strong><span>PUMP-2026 • नोजल व शिफ्ट</span>
+        </button>
+        <button class="demo-chip" onclick="startLocalDemo('HOTEL-2026')">
+          <strong>हॉटेल / रेस्टॉरंट</strong><span>HOTEL-2026 • टेबल व KOT</span>
+        </button>
+        <button class="demo-chip" onclick="startLocalDemo('TRUST-2026')">
+          <strong>संस्था / ट्रस्ट</strong><span>TRUST-2026 • देणगी व 80G</span>
+        </button>
+      </div>
+      <button class="btn btn-dark btn-block" style="margin-top:8px;" onclick="openDemoAdmin()">डेमो Super Admin पॅनेल पहा (स्थानिक)</button>
+      <p style="font-size:11px;color:#64748b;margin-top:8px;text-align:center;">
+        टीप: सुरक्षेसाठी v2 मध्ये हार्डकोडेड PIN काढून टाकला आहे. खऱ्या विक्रीसाठी क्लाउड लॉगिनमधील <code>super_admins</code> वापरा.
+      </p>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== CLOUD ONBOARDING / BUSINESS SELECTOR ==================== -->
+<div id="selectorScreen" class="hidden" style="min-height:100vh;background:var(--bg);">
+  <header class="topbar" style="background:#0f172a;color:#fff;border:none;">
+    <div class="topbar-left">
+      <div class="brand-icon" style="width:34px;height:34px;font-size:14px;">व्या</div>
+      <div class="biz-heading">
+        <strong>व्यापारखाता प्रो v2 — खाते निवड</strong>
+        <small id="selUserEmail" style="color:#94a3b8;"></small>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <button id="selAdminBtn" class="btn btn-sm btn-warning hidden" onclick="openCloudSuperAdmin()">Super Admin</button>
+      <button class="btn btn-sm btn-outline" style="background:#1e293b;color:#fff;border-color:#334155;" onclick="fullLogout()">लॉगआउट</button>
+    </div>
+  </header>
+  <div class="content" id="selectorContent" style="max-width:860px;"></div>
+</div>
+
+<!-- ==================== SUPER ADMIN SCREEN ==================== -->
+<div id="adminScreen" class="hidden" style="min-height:100vh;background:var(--bg);">
+  <header class="topbar" style="background:#0f172a;color:#fff;border:none;">
+    <div class="topbar-left">
+      <div class="brand-icon" style="width:34px;height:34px;font-size:14px;">SA</div>
+      <div class="biz-heading">
+        <strong id="adminHeaderTitle">Super Admin पॅनेल</strong>
+        <small id="adminHeaderSub" style="color:#94a3b8;">Access Codes, सबस्क्रिप्शन व पेमेंट तपासणी</small>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <button class="btn btn-sm btn-outline" style="background:#1e293b;color:#fff;border-color:#334155;" onclick="exitSuperAdmin()">मागे जा</button>
+    </div>
+  </header>
+  <div class="content" id="adminContent"></div>
+</div>
+
+<!-- ==================== MAIN BUSINESS APP SHELL ==================== -->
+<div id="appShell" class="hidden">
+  <div id="sidebarOverlay" class="sidebar-overlay" onclick="toggleSidebar(false)"></div>
+
+  <aside id="sidebar" class="sidebar">
+    <div class="sidebar-head">
+      <div class="sidebar-brand">
+        <div class="brand-icon">व्या</div>
+        <div>
+          <strong>व्यापारखाता प्रो</strong>
+          <small id="sidebarBizType">Retail</small>
+        </div>
+      </div>
+    </div>
+    <nav id="sidebarNav" class="sidebar-nav"></nav>
+    <div class="sidebar-foot">
+      <div id="sidebarModeMeta">Mode: Local</div>
+      <div id="sidebarSyncMeta">Auto-Sync: 23:00</div>
+      <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap;">
+        <button id="sideSwitchBtn" class="btn btn-sm btn-outline hidden" style="flex:1;background:#1e293b;color:#fff;border-color:#334155;" onclick="backToSelector()">बदला</button>
+        <button class="btn btn-sm btn-outline" style="flex:1;background:#1e293b;color:#fff;border-color:#334155;" onclick="fullLogout()">लॉगआउट</button>
+      </div>
+    </div>
+  </aside>
+
+  <div class="main-wrap">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button class="menu-btn" onclick="toggleSidebar(true)" aria-label="Menu">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+        </button>
+        <div class="biz-heading">
+          <strong id="topBizName">व्यवसाय</strong>
+          <small id="topBizMeta">FY 2026-27</small>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <select id="langSelect" class="select hide-mobile" style="width:auto;padding:5px 8px;font-size:12px;" onchange="changeLang(this.value)">
+          <option value="mr">मराठी</option>
+          <option value="en">English</option>
+        </select>
+        <button id="syncStatusBtn" class="pill pill-green" onclick="runSyncNow(false)" title="आत्ताच सिंक करा">
+          <span class="dot dot-green"></span><span>Synced</span>
+        </button>
+        <span id="subBadge" class="pill pill-blue hide-mobile">Active</span>
+      </div>
+    </header>
+
+    <main class="content">
+      <div id="statusBannerSlot"></div>
+      <div id="viewContainer"></div>
+    </main>
+  </div>
+
+  <nav id="bottomNav" class="bottom-nav"></nav>
+</div>
+
+<div id="modalRoot" class="hidden"></div>
+<div id="loadingOverlay" class="hidden"><div class="loader-box"><div class="spinner"></div><span id="loadingText">कृपया थांबा...</span></div></div>
+<div id="toastBox"></div>
+
+<script>
+/* ============================================================================
+   १. SUPABASE क्लाउड कॉन्फिगरेशन
+   Supabase Dashboard -> Project Settings -> API मधून कॉपी करून इथे टाका.
+   महत्त्वाचे: फक्त Public/Anon किंवा Publishable key टाका. service_role कधीही नाही!
+   ============================================================================ */
+const DEFAULT_SUPABASE_URL = "https://YOUR_PROJECT_REF.supabase.co";
+const DEFAULT_SUPABASE_ANON_KEY = "YOUR_PUBLIC_ANON_OR_PUBLISHABLE_KEY";
+
+const CONFIG_KEY = "vyaparkhata_v2_sb_config";
+const LOCAL_DB_KEY = "vyaparkhata_v2_demo_db";
+const OFFLINE_QUEUE_KEY = "vyaparkhata_v2_offline_queue";
+const CLOUD_CACHE_PREFIX = "vyaparkhata_v2_cache_";
+const DEVICE_ID_KEY = "vyaparkhata_pro_device_id";
+
+const STATES = [
+  ["27","महाराष्ट्र (27)"],["24","गुजरात (24)"],["23","मध्य प्रदेश (23)"],
+  ["29","कर्नाटक (29)"],["07","दिल्ली (07)"],["09","उत्तर प्रदेश (09)"],
+  ["36","तेलंगणा (36)"],["30","गोवा (30)"],["08","राजस्थान (08)"]
+];
+
+const BIZ_TYPES = {
+  retail: { mr: "लहान/मोठे दुकान", en: "Retail Shop" },
+  wholesale: { mr: "व्यापारी / होलसेलर", en: "Wholesale / Trader" },
+  petrol_pump: { mr: "पेट्रोल पंप", en: "Petrol Pump" },
+  hotel: { mr: "हॉटेल / रेस्टॉरंट", en: "Hotel / Restaurant" },
+  trust: { mr: "संस्था / शाळा / ट्रस्ट", en: "Trust / Institution" }
+};
+
+const ROLE_LABELS = {
+  admin: "मालक (Admin)",
+  accountant: "अकाउंटंट",
+  cashier: "कॅशियर",
+  auditor: "CA / ऑडिटर (Read-Only)"
+};
+
+const ICONS = {
+  home: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10.5L12 3l9 7.5V21a1 1 0 0 1-1 1h-5v-7h-6v7H4a1 1 0 0 1-1-1z"/></svg>',
+  voucher: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h6"/></svg>',
+  party: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
+  stock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><path d="M3.27 6.96L12 12.01l8.73-5.05M12 22.08V12"/></svg>',
+  bank: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10h18M5 10v8M9 10v8M15 10v8M19 10v8M2 20h20M12 3L2 8h20L12 3z"/></svg>',
+  calendar: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>',
+  reports: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 20V10M12 20V4M6 20v-6"/></svg>',
+  module: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>',
+  audit: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>',
+  settings: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>'
+};
+
+const TR = {
+  mr: {
+    dashboard: "डॅशबोर्ड", vouchers: "व्यवहार / बिलिंग", parties: "ग्राहक व सप्लायर",
+    inventory: "स्टॉक / आयटम्स", bank: "बँक व BRS", calendar: "कॅलेंडर व आठवणी",
+    reports: "ताळेबंद / रिपोर्ट्स", module: "खास मोड्यूल", audit: "ऑडिट व रीसायकल बिन",
+    settings: "सेटिंग्ज व सिंक", sale: "विक्री बिल", purchase: "खरेदी",
+    receipt: "जमा (आले)", payment: "खर्च (दिले)"
+  },
+  en: {
+    dashboard: "Dashboard", vouchers: "Vouchers / Bill", parties: "Parties",
+    inventory: "Inventory", bank: "Bank & BRS", calendar: "Calendar",
+    reports: "Reports", module: "Special Module", audit: "Audit & Bin",
+    settings: "Settings & Sync", sale: "Sale Bill", purchase: "Purchase",
+    receipt: "Receipt (In)", payment: "Payment (Out)"
+  }
+};
+
+function t(k) { return (TR[appState.lang] && TR[appState.lang][k]) || TR.mr[k] || k; }
+
+function uuidv4() {
+  if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+  return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, c => {
+    const r = Math.random() * 16 | 0;
+    return (c === "x" ? r : (r & 0x3 | 0x8)).toString(16);
+  });
+}
+
+function getDeviceId() {
+  let id = localStorage.getItem(DEVICE_ID_KEY);
+  if (!id) { id = "DEV-" + Math.random().toString(36).slice(2,10).toUpperCase(); localStorage.setItem(DEVICE_ID_KEY, id); }
+  return id;
+}
+
+function todayStr() {
+  const d = new Date();
+  return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0");
+}
+
+function addDays(dateStr, days) {
+  const d = new Date(dateStr + "T00:00:00");
+  d.setDate(d.getDate() + days);
+  return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0");
+}
+
+function round2(n) { return Math.round((Number(n || 0) + Number.EPSILON) * 100) / 100; }
+
+function money(n) {
+  const val = Number(n || 0);
+  const abs = Math.abs(val).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return (val < -0.004 ? "-" : "") + "₹" + abs;
+}
+
+function esc(str) {
+  return String(str == null ? "" : str)
+    .replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+}
+
+function toast(msg, type = "success") {
+  const box = document.getElementById("toastBox");
+  const el = document.createElement("div");
+  el.className = "toast toast-" + type;
+  el.textContent = msg;
+  box.appendChild(el);
+  setTimeout(() => { el.style.opacity = "0"; setTimeout(() => el.remove(), 300); }, 3800);
+}
+
+function setLoading(show, msg = "कृपया थांबा...") {
+  document.getElementById("loadingText").textContent = msg;
+  document.getElementById("loadingOverlay").classList.toggle("hidden", !show);
+}
+
+/* ==================== SUPABASE CLIENT & MODE ==================== */
+let sb = null;
+let cloudUser = null;
+let cloudContext = { is_super_admin: false, businesses: [] };
+
+function getSbConfig() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(CONFIG_KEY) || "{}");
+    const url = (saved.url || DEFAULT_SUPABASE_URL || "").trim();
+    const key = (saved.key || DEFAULT_SUPABASE_ANON_KEY || "").trim();
+    return { url, key };
+  } catch (e) {
+    return { url: DEFAULT_SUPABASE_URL, key: DEFAULT_SUPABASE_ANON_KEY };
+  }
+}
+
+function isRealConfig(cfg) {
+  return cfg.url && cfg.key &&
+    cfg.url.startsWith("https://") &&
+    !cfg.url.includes("YOUR_PROJECT_REF") &&
+    !cfg.key.includes("YOUR_PUBLIC_ANON");
+}
+
+function initSupabase() {
+  const cfg = getSbConfig();
+  const statusEl = document.getElementById("connStatusText");
+  const warnEl = document.getElementById("cloudMissingWarn");
+
+  if (!isRealConfig(cfg)) {
+    sb = null;
+    statusEl.innerHTML = `<span class="dot dot-amber"></span> <strong>डेमो मोड</strong> (Supabase जोडलेले नाही)`;
+    warnEl.classList.remove("hidden");
+    return false;
+  }
+  if (!window.supabase || !window.supabase.createClient) {
+    sb = null;
+    statusEl.innerHTML = `<span class="dot dot-red"></span> <strong>ऑफलाइन</strong> (Supabase SDK लोड नाही)`;
+    warnEl.classList.add("hidden");
+    return false;
+  }
+  try {
+    sb = window.supabase.createClient(cfg.url, cfg.key);
+    statusEl.innerHTML = `<span class="dot dot-green"></span> <strong>Supabase तयार</strong> (${esc(new URL(cfg.url).hostname.split(".")[0])})`;
+    warnEl.classList.add("hidden");
+    return true;
+  } catch (e) {
+    sb = null;
+    statusEl.innerHTML = `<span class="dot dot-red"></span> <strong>चुकीची URL/Key</strong>`;
+    return false;
+  }
+}
+
+function openCloudConfigModal() {
+  const cfg = getSbConfig();
+  showModal(`
+    <div class="modal">
+      <div class="modal-head"><h3>Supabase क्लाउड कनेक्शन सेटिंग्ज</h3><button class="btn btn-sm btn-outline" onclick="closeModal()">✕</button></div>
+      <div class="modal-body">
+        <p class="card-sub" style="margin-bottom:12px;">
+          Supabase Dashboard → <strong>Project Settings → API</strong> मधून कॉपी करा. इथे फक्त <strong>anon / publishable key</strong> टाका—<code>service_role</code> की कधीही वापरू नका.
+        </p>
+        <div class="field"><label>Project URL</label><input id="cfgUrl" class="input" placeholder="https://abcxyz.supabase.co" value="${esc(cfg.url.includes('YOUR_PROJECT_REF')?'':cfg.url)}"></div>
+        <div class="field"><label>Public Anon / Publishable Key</label><textarea id="cfgKey" class="textarea" rows="3" placeholder="eyJhbGciOi... किंवा sb_publishable_...">${esc(cfg.key.includes('YOUR_PUBLIC_ANON')?'':cfg.key)}</textarea></div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-outline" onclick="clearCloudConfig()">रिसेट करा</button>
+        <button class="btn btn-primary" onclick="saveCloudConfig()">सेव्ह करून जोडा</button>
+      </div>
+    </div>`);
+}
+
+function saveCloudConfig() {
+  const url = document.getElementById("cfgUrl").value.trim().replace(/\/$/, "");
+  const key = document.getElementById("cfgKey").value.trim();
+  if (!url.startsWith("https://") || key.length < 15) {
+    toast("कृपया वैध Supabase https:// URL आणि Public Key टाका.", "warning");
+    return;
+  }
+  localStorage.setItem(CONFIG_KEY, JSON.stringify({ url, key }));
+  closeModal();
+  if (initSupabase()) {
+    switchLoginTab("cloud");
+    toast("Supabase यशस्वीरित्या जोडले गेले!", "success");
+  }
+}
+
+function clearCloudConfig() {
+  localStorage.removeItem(CONFIG_KEY);
+  closeModal();
+  initSupabase();
+  toast("स्थानिक Supabase कॉन्फिग काढले.", "warning");
+}
+
+function switchLoginTab(tab) {
+  document.getElementById("tabCloudAuth").classList.toggle("active", tab === "cloud");
+  document.getElementById("tabDemoAuth").classList.toggle("active", tab === "demo");
+  document.getElementById("cloudLoginPane").classList.toggle("hidden", tab !== "cloud");
+  document.getElementById("demoLoginPane").classList.toggle("hidden", tab !== "demo");
+}
+
+/* ==================== UNIFIED APP STATE & DB ==================== */
+let DB = null;
+let appState = {
+  mode: "local", // "cloud" | "local"
+  businessId: null,
+  accessCodeId: null,
+  view: "dashboard",
+  lang: "mr",
+  currentRole: "admin",
+  reportTab: "daybook",
+  auditTab: "log",
+  calMonth: new Date().getMonth(),
+  calYear: new Date().getFullYear(),
+  calSelected: todayStr(),
+  brsRows: [],
+  hotelSelectedTable: "T1",
+  lastAutoSyncDate: "",
+  serverTrialRows: null
+};
+
+/* ==================== OFFLINE QUEUE (CLOUD MODE) ==================== */
+function getOfflineQueue() {
+  try { return JSON.parse(localStorage.getItem(OFFLINE_QUEUE_KEY) || "[]"); }
+  catch (e) { return []; }
+}
+function saveOfflineQueue(q) { localStorage.setItem(OFFLINE_QUEUE_KEY, JSON.stringify(q)); }
+function enqueueOffline(item) {
+  const q = getOfflineQueue().filter(x => !(x.kind === item.kind && x.record_id === item.record_id));
+  q.push({ ...item, queued_at: new Date().toISOString() });
+  saveOfflineQueue(q);
+}
+
+function saveCloudCache(bizId) {
+  if (appState.mode !== "cloud" || !bizId || !DB) return;
+  try { localStorage.setItem(CLOUD_CACHE_PREFIX + bizId, JSON.stringify({ saved_at: new Date().toISOString(), db: DB })); }
+  catch (e) {}
+}
+function loadCloudCache(bizId) {
+  try {
+    const raw = JSON.parse(localStorage.getItem(CLOUD_CACHE_PREFIX + bizId) || "null");
+    return raw ? raw.db : null;
+  } catch (e) { return null; }
+}
+
+/* ==================== LOCAL DEMO SEED DB ==================== */
+function makeEmptyDB() {
+  return {
+    access_codes: [], businesses: [], business_members: [], subscription_payments: [],
+    ledgers: [], banks: [], parties: [], items: [], vouchers: [],
+    reminders: [], audit_logs: [], sync_logs: [], pump_shifts: [], hotel_tables: {}, donations: []
+  };
+}
+
+function makeDefaultLedgers(bizId) {
+  return [
+    ["CASH","रोख खाते (Cash in Hand)","asset","dr"],
+    ["SALES","विक्री खाते (Sales)","income","cr"],
+    ["PURCHASE","खरेदी खाते (Purchase)","expense","dr"],
+    ["EXP","ऑफिस/इतर खर्च (Indirect Expense)","expense","dr"],
+    ["OTHER_INC","देणगी/इतर उत्पन्न (Other Income)","income","cr"],
+    ["OUT_CGST","Output CGST","liability","cr"],
+    ["OUT_SGST","Output SGST","liability","cr"],
+    ["OUT_IGST","Output IGST","liability","cr"],
+    ["IN_CGST","Input CGST","asset","dr"],
+    ["IN_SGST","Input SGST","asset","dr"],
+    ["IN_IGST","Input IGST","asset","dr"],
+    ["CAPITAL","भांडवल खाते (Capital)","liability","cr"]
+  ].map(([code, name, group, opening_type]) => ({
+    id: uuidv4(), business_id: bizId, code, name, group_type: group,
+    opening_balance: 0, opening_type, is_system: true, is_deleted: false
+  }));
+}
+
+function buildSeedDB() {
+  const td = todayStr();
+  const db = makeEmptyDB();
+
+  function seedBiz(cfg) {
+    const bizId = uuidv4();
+    db.access_codes.push({
+      id: uuidv4(), code: cfg.code, business_id: bizId, plan_name: cfg.plan,
+      monthly_fee: cfg.fee, status: "ACTIVE", start_date: addDays(td, -15),
+      expiry_date: addDays(td, cfg.daysLeft), max_devices: 3, bound_devices: [],
+      enabled_modules: cfg.modules, client_hint: cfg.name
+    });
+    db.businesses.push({
+      id: bizId, name: cfg.name, business_type: cfg.type, gstin: cfg.gstin,
+      gst_scheme: cfg.gst_scheme, state_code: "27", phone: cfg.phone, address: cfg.address,
+      upi_id: cfg.upi, invoice_prefix: cfg.prefix, financial_year: "2026-27",
+      sync_time: "23:00", auto_sync: true, preferred_language: "mr",
+      terms: "विकलेला माल परत घेतला जाणार नाही. अंतिम कर व GST फायलिंगसाठी आपल्या सीएचा सल्ला घ्यावा."
+    });
+    db.ledgers.push(...makeDefaultLedgers(bizId));
+    const bankId = uuidv4();
+    db.banks.push({
+      id: bankId, business_id: bizId, bank_name: cfg.bankName,
+      acc_no: cfg.accNo, ifsc: cfg.ifsc, upi_id: cfg.upi, opening_balance: cfg.bankOpening, is_deleted: false
+    });
+    const cashLg = db.ledgers.find(l => l.business_id === bizId && l.code === "CASH");
+    if (cashLg) cashLg.opening_balance = cfg.cashOpening;
+    const capLg = db.ledgers.find(l => l.business_id === bizId && l.code === "CAPITAL");
+    if (capLg) capLg.opening_balance = cfg.cashOpening + cfg.bankOpening;
+    return { bizId, bankId };
+  }
+
+  const retail = seedBiz({
+    code: "DEMO-2026", plan: "Business", fee: 399, daysLeft: 180,
+    modules: ["gst","inventory","bank_brs","calendar"],
+    name: "श्री गणेश किराणा व जनरल स्टोअर्स", type: "retail",
+    gstin: "27ABCDE1234F1Z5", gst_scheme: "regular",
+    phone: "9823011223", address: "सुभाष चौक, अमळनेर, जि. जळगाव",
+    upi: "ganeshstores@upi", prefix: "INV-",
+    bankName: "State Bank of India", accNo: "304599881122", ifsc: "SBIN0000310",
+    bankOpening: 85000, cashOpening: 25000
+  });
+
+  const p1 = { id: uuidv4(), business_id: retail.bizId, party_type: "customer", name: "रमेश पाटील", phone: "9822110011", location: "स्टेशन रोड, अमळनेर", state_code: "27", gstin: "", credit_limit: 15000, opening_balance: 0, balance_type: "dr", sync_status: "synced", is_deleted: false };
+  const p2 = { id: uuidv4(), business_id: retail.bizId, party_type: "customer", name: "साई कृपा ट्रेडर्स", phone: "9765432100", location: "सराफ बाजार, अमळनेर", state_code: "27", gstin: "27AABCS1429B1Z1", credit_limit: 50000, opening_balance: 0, balance_type: "dr", sync_status: "synced", is_deleted: false };
+  const p3 = { id: uuidv4(), business_id: retail.bizId, party_type: "supplier", name: "महालक्ष्मी डिस्ट्रिब्युटर", phone: "9422098765", location: "जळगाव एमआयडीसी", state_code: "27", gstin: "27AAECM9901K1Z8", credit_limit: 100000, opening_balance: 0, balance_type: "cr", sync_status: "synced", is_deleted: false };
+  db.parties.push(p1, p2, p3);
+
+  const i1 = { id: uuidv4(), business_id: retail.bizId, name: "तूर डाळ (१ किलो)", sku: "TD001", hsn_sac: "0713", unit: "किलो", purchase_rate: 125, sale_rate: 150, gst_percent: 0, stock_qty: 42, min_stock: 15, is_deleted: false };
+  const i2 = { id: uuidv4(), business_id: retail.bizId, name: "खाद्यतेल १ लि. पाऊच", sku: "OIL1L", hsn_sac: "1512", unit: "नग", purchase_rate: 118, sale_rate: 140, gst_percent: 5, stock_qty: 8, min_stock: 12, is_deleted: false };
+  const i3 = { id: uuidv4(), business_id: retail.bizId, name: "साबण पॅक (४ नग)", sku: "SP400", hsn_sac: "3401", unit: "पॅक", purchase_rate: 110, sale_rate: 135, gst_percent: 18, stock_qty: 26, min_stock: 10, is_deleted: false };
+  db.items.push(i1, i2, i3);
+
+  db.vouchers.push(
+    { id: uuidv4(), business_id: retail.bizId, financial_year: "2026-27", voucher_no: "PUR-001", voucher_type: "purchase", voucher_date: addDays(td,-5), party_id: p3.id, party_name: p3.name, payment_mode: "credit", bank_id: null, contra_dir: "", state_code: "27", items: [{ item_id: i1.id, item_name: i1.name, hsn_sac: i1.hsn_sac, qty: 20, rate: 125, gst_percent: 0, taxable_amount: 2500, tax_amount: 0, line_total: 2500 }, { item_id: i2.id, item_name: i2.name, hsn_sac: i2.hsn_sac, qty: 20, rate: 118, gst_percent: 5, taxable_amount: 2360, tax_amount: 118, line_total: 2478 }], subtotal: 4860, cgst: 59, sgst: 59, igst: 0, round_off: 0, total_amount: 4978, paid_amount: 0, notes: "होलसेल माल खरेदी", sync_status: "synced", is_deleted: false, created_role: "admin", updated_at: new Date().toISOString() },
+    { id: uuidv4(), business_id: retail.bizId, financial_year: "2026-27", voucher_no: "INV-001", voucher_type: "sale", voucher_date: addDays(td,-2), party_id: p2.id, party_name: p2.name, payment_mode: "upi", bank_id: retail.bankId, contra_dir: "", state_code: "27", items: [{ item_id: i3.id, item_name: i3.name, hsn_sac: i3.hsn_sac, qty: 10, rate: 135, gst_percent: 18, taxable_amount: 1350, tax_amount: 243, line_total: 1593 }], subtotal: 1350, cgst: 121.5, sgst: 121.5, igst: 0, round_off: 0, total_amount: 1593, paid_amount: 1593, notes: "B2B GST बिल", sync_status: "synced", is_deleted: false, created_role: "admin", updated_at: new Date().toISOString() },
+    { id: uuidv4(), business_id: retail.bizId, financial_year: "2026-27", voucher_no: "INV-002", voucher_type: "sale", voucher_date: addDays(td,-1), party_id: p1.id, party_name: p1.name, payment_mode: "credit", bank_id: null, contra_dir: "", state_code: "27", items: [{ item_id: i1.id, item_name: i1.name, hsn_sac: i1.hsn_sac, qty: 10, rate: 150, gst_percent: 0, taxable_amount: 1500, tax_amount: 0, line_total: 1500 }, { item_id: i2.id, item_name: i2.name, hsn_sac: i2.hsn_sac, qty: 10, rate: 140, gst_percent: 5, taxable_amount: 1400, tax_amount: 70, line_total: 1470 }], subtotal: 2900, cgst: 35, sgst: 35, igst: 0, round_off: 0, total_amount: 2970, paid_amount: 1000, notes: "उधारी बिल", sync_status: "synced", is_deleted: false, created_role: "admin", updated_at: new Date().toISOString() },
+    { id: uuidv4(), business_id: retail.bizId, financial_year: "2026-27", voucher_no: "PAY-001", voucher_type: "payment", voucher_date: td, party_id: null, party_name: "दुकान वीज बिल", payment_mode: "cash", bank_id: null, contra_dir: "", state_code: "27", items: [], subtotal: 1250, cgst: 0, sgst: 0, igst: 0, round_off: 0, total_amount: 1250, paid_amount: 1250, notes: "MSEDCL बिल", sync_status: "pending", is_deleted: false, created_role: "admin", updated_at: new Date().toISOString() },
+    { id: uuidv4(), business_id: retail.bizId, financial_year: "2026-27", voucher_no: "INV-003", voucher_type: "sale", voucher_date: td, party_id: null, party_name: "रोख ग्राहक", payment_mode: "cash", bank_id: null, contra_dir: "", state_code: "27", items: [{ item_id: i2.id, item_name: i2.name, hsn_sac: i2.hsn_sac, qty: 2, rate: 140, gst_percent: 5, taxable_amount: 280, tax_amount: 14, line_total: 294 }], subtotal: 280, cgst: 7, sgst: 7, igst: 0, round_off: 0, total_amount: 294, paid_amount: 294, notes: "काऊंटर विक्री", sync_status: "pending", is_deleted: false, created_role: "admin", updated_at: new Date().toISOString() }
+  );
+
+  db.reminders.push(
+    { id: uuidv4(), business_id: retail.bizId, title: "रमेश पाटील उधारी वसुली", due_date: addDays(td,2), amount: 1970, party_id: p1.id, is_done: false },
+    { id: uuidv4(), business_id: retail.bizId, title: "GSTR-3B रिटर्न फायलिंग", due_date: addDays(td,5), amount: 0, party_id: null, is_done: false }
+  );
+
+  const pump = seedBiz({
+    code: "PUMP-2026", plan: "Special", fee: 999, daysLeft: 90,
+    modules: ["gst","bank_brs","calendar","petrol_pump"],
+    name: "खान्देश पेट्रोलियम सर्व्हिस स्टेशन", type: "petrol_pump",
+    gstin: "27AAACK4411B1Z2", gst_scheme: "none",
+    phone: "9823044556", address: "धुळे रोड, अमळनेर",
+    upi: "khandeshpump@upi", prefix: "PP-",
+    bankName: "HDFC Bank", accNo: "50200011223344", ifsc: "HDFC0001234",
+    bankOpening: 240000, cashOpening: 45000
+  });
+  db.pump_shifts.push({
+    id: uuidv4(), business_id: pump.bizId, shift_date: td, shift_name: "Morning (6 AM - 2 PM)",
+    fuel_type: "Petrol", nozzle: "Nozzle 1", open_meter: 12450, close_meter: 12810,
+    testing_ltr: 5, rate: 104.5, net_ltr: 355, amount: 37097.5, vehicle_note: "Cash + UPI"
+  });
+
+  const hotel = seedBiz({
+    code: "HOTEL-2026", plan: "Special", fee: 799, daysLeft: 45,
+    modules: ["gst","inventory","calendar","hotel"],
+    name: "हॉटेल खान्देश दरबार", type: "hotel",
+    gstin: "27ABCFH8822D1Z9", gst_scheme: "regular",
+    phone: "9850123456", address: "प्रताप कॉलेज रोड, अमळनेर",
+    upi: "khandeshdarbar@upi", prefix: "HTL-",
+    bankName: "Bank of Maharashtra", accNo: "60112233445", ifsc: "MAHB0000112",
+    bankOpening: 62000, cashOpening: 18000
+  });
+  db.items.push(
+    { id: uuidv4(), business_id: hotel.bizId, name: "खान्देशी शेव भाजी", sku: "M01", hsn_sac: "9963", unit: "प्लेट", purchase_rate: 70, sale_rate: 160, gst_percent: 5, stock_qty: 99, min_stock: 5, is_deleted: false },
+    { id: uuidv4(), business_id: hotel.bizId, name: "ज्वारीची भाकरी", sku: "M02", hsn_sac: "9963", unit: "नग", purchase_rate: 10, sale_rate: 25, gst_percent: 5, stock_qty: 200, min_stock: 10, is_deleted: false },
+    { id: uuidv4(), business_id: hotel.bizId, name: "चहा / कॉफी", sku: "M04", hsn_sac: "9963", unit: "कप", purchase_rate: 8, sale_rate: 20, gst_percent: 5, stock_qty: 500, min_stock: 20, is_deleted: false }
+  );
+  db.hotel_tables[hotel.bizId] = { T1: [], T2: [{ name: "खान्देशी शेव भाजी", qty: 2, rate: 160, gst: 5 }], T3: [], T4: [], T5: [], T6: [], PARCEL: [] };
+
+  const trust = seedBiz({
+    code: "TRUST-2026", plan: "Special", fee: 499, daysLeft: 120,
+    modules: ["bank_brs","calendar","trust"],
+    name: "साने गुरुजी शैक्षणिक व सामाजिक ट्रस्ट", type: "trust",
+    gstin: "", gst_scheme: "none",
+    phone: "9423998877", address: "साने नगर, अमळनेर",
+    upi: "sanetrust@upi", prefix: "RCP-",
+    bankName: "SBI Current Trust A/C", accNo: "312233445566", ifsc: "SBIN0000310",
+    bankOpening: 150000, cashOpening: 12000
+  });
+  db.donations.push({
+    id: uuidv4(), business_id: trust.bizId, donation_date: td, receipt_no: "DN-001",
+    donor_name: "सुधाकर कुलकर्णी", phone: "9822990088", fund_name: "शालेय विकास निधी",
+    amount: 5100, payment_mode: "upi", is_80g: true
+  });
+
+  db.audit_logs.push({ id: uuidv4(), business_id: retail.bizId, user_role: "admin", action: "INIT", detail: "डेमो व्यवसाय व १२ डबल-एंट्री लेजर्स तयार.", created_at: new Date().toISOString() });
+  db.sync_logs.push({ id: uuidv4(), business_id: retail.bizId, records_synced: 3, sync_mode: "auto_nightly", status: "success", synced_at: addDays(td,-1) + "T23:00:00Z" });
+  return db;
+}
+
+function loadLocalDB() {
+  try {
+    const raw = localStorage.getItem(LOCAL_DB_KEY);
+    if (raw) return JSON.parse(raw);
+  } catch (e) {}
+  const seeded = buildSeedDB();
+  localStorage.setItem(LOCAL_DB_KEY, JSON.stringify(seeded));
+  return seeded;
+}
+
+function saveDB() {
+  if (appState.mode === "cloud") { saveCloudCache(appState.businessId); return; }
+  try { localStorage.setItem(LOCAL_DB_KEY, JSON.stringify(DB)); }
+  catch (e) { toast("ब्राउझर स्टोरेज भरले आहे. कृपया बॅकअप घ्या.", "danger"); }
+}
+
+function currentBiz() { return DB.businesses.find(b => b.id === appState.businessId); }
+function currentAC() { return DB.access_codes.find(a => a.business_id === appState.businessId || a.id === appState.accessCodeId); }
+
+function getSubStatus(ac) {
+  if (!ac) return { status: "ACTIVE", daysLeft: 30 };
+  if (ac.status === "SUSPENDED") return { status: "SUSPENDED", daysLeft: 0 };
+  const td = new Date(todayStr() + "T00:00:00");
+  const ex = new Date((ac.expiry_date || todayStr()) + "T00:00:00");
+  const diff = Math.ceil((ex - td) / 86400000);
+  if (diff < -5) return { status: "EXPIRED", daysLeft: diff };
+  if (diff < 0) return { status: "GRACE_PERIOD", daysLeft: diff };
+  return { status: ac.status === "TRIAL" ? "TRIAL" : "ACTIVE", daysLeft: diff };
+}
+
+function canWrite() {
+  if (appState.currentRole === "auditor") {
+    toast("CA / ऑडिटर Read-Only मोडमध्ये बदल करता येत नाहीत.", "warning");
+    return false;
+  }
+  const st = getSubStatus(currentAC());
+  if (st.status === "EXPIRED" || st.status === "SUSPENDED") {
+    toast("सबस्क्रिप्शन समाप्त/स्थगित आहे. फक्त रिपोर्ट वाचन व बॅकअप सुरू आहे.", "danger");
+    return false;
+  }
+  return true;
+}
+
+function logAuditLocal(action, detail) {
+  if (appState.mode === "cloud") return; // Cloud मध्ये PostgreSQL ट्रिगर आपोआप audit_logs भरतो!
+  DB.audit_logs.unshift({
+    id: uuidv4(), business_id: appState.businessId,
+    user_role: appState.currentRole, action, detail, created_at: new Date().toISOString()
+  });
+}
+
+/* ==================== DOUBLE-ENTRY ACCOUNTING ENGINE ==================== */
+function buildLedgerEntriesForVoucher(v, bizId) {
+  const raw = [];
+  const push = (acc_key, acc_name, group_type, dr, cr) => {
+    const net = round2(Number(dr || 0) - Number(cr || 0));
+    if (Math.abs(net) < 0.005) return;
+    raw.push({
+      account_key: acc_key,
+      account_name: acc_name,
+      group_type,
+      debit_amount: net > 0 ? net : 0,
+      credit_amount: net < 0 ? round2(-net) : 0
+    });
+  };
+  const payAcc = () => {
+    if (v.payment_mode === "bank" || v.payment_mode === "upi") {
+      const bk = DB.banks.find(b => b.id === v.bank_id) || DB.banks.find(b => b.business_id === bizId && !b.is_deleted);
+      if (bk) return { key: "BANK:" + bk.id, name: bk.bank_name + " (Bank)", group: "asset" };
+    }
+    return { key: "CASH", name: "रोख खाते (Cash in Hand)", group: "asset" };
+  };
+  const partyAcc = (defaultGroup) => {
+    if (v.party_id) {
+      const p = DB.parties.find(x => x.id === v.party_id);
+      if (p) return { key: "PARTY:" + p.id, name: p.name, group: defaultGroup };
+    }
+    return { key: defaultGroup === "asset" ? "MISC_DR" : "MISC_CR", name: v.party_name || "इतर पार्टी", group: defaultGroup };
+  };
+
+  const total = round2(v.total_amount);
+  const sub = round2(v.subtotal != null ? v.subtotal : total);
+  const cgst = round2(v.cgst || 0);
+  const sgst = round2(v.sgst || 0);
+  const igst = round2(v.igst || 0);
+  const ro = round2(v.round_off || 0);
+  const paid = round2(v.paid_amount != null ? v.paid_amount : (v.payment_mode === "credit" ? 0 : total));
+  const due = round2(Math.max(0, total - paid));
+  const pAcc = payAcc();
+  const vt = v.voucher_type;
+
+  if (vt === "sale") {
+    if (paid > 0) push(pAcc.key, pAcc.name, pAcc.group, paid, 0);
+    if (due > 0) { const pa = partyAcc("asset"); push(pa.key, pa.name, "asset", due, 0); }
+    push("SALES", "विक्री खाते (Sales)", "income", 0, round2(sub + ro));
+    if (cgst > 0) push("OUT_CGST", "Output CGST", "liability", 0, cgst);
+    if (sgst > 0) push("OUT_SGST", "Output SGST", "liability", 0, sgst);
+    if (igst > 0) push("OUT_IGST", "Output IGST", "liability", 0, igst);
+  } else if (vt === "purchase") {
+    push("PURCHASE", "खरेदी खाते (Purchase)", "expense", round2(sub + ro), 0);
+    if (cgst > 0) push("IN_CGST", "Input CGST", "asset", cgst, 0);
+    if (sgst > 0) push("IN_SGST", "Input SGST", "asset", sgst, 0);
+    if (igst > 0) push("IN_IGST", "Input IGST", "asset", igst, 0);
+    if (paid > 0) push(pAcc.key, pAcc.name, pAcc.group, 0, paid);
+    if (due > 0) { const pa = partyAcc("liability"); push(pa.key, pa.name, "liability", 0, due); }
+  } else if (vt === "receipt") {
+    push(pAcc.key, pAcc.name, pAcc.group, total, 0);
+    if (v.party_id) { const pa = partyAcc("asset"); push(pa.key, pa.name, "asset", 0, total); }
+    else push("OTHER_INC", "देणगी/इतर उत्पन्न (Other Income)", "income", 0, total);
+  } else if (vt === "payment") {
+    if (v.party_id) { const pa = partyAcc("liability"); push(pa.key, pa.name, "liability", total, 0); }
+    else push("EXP", "ऑफिस/इतर खर्च (Indirect Expense)", "expense", total, 0);
+    push(pAcc.key, pAcc.name, pAcc.group, 0, total);
+  } else if (vt === "contra") {
+    const bk = DB.banks.find(b => b.id === v.bank_id) || DB.banks.find(b => b.business_id === bizId && !b.is_deleted);
+    const bkKey = bk ? "BANK:" + bk.id : "BANK";
+    const bkName = bk ? bk.bank_name + " (Bank)" : "Bank";
+    if (v.contra_dir === "withdraw") {
+      push("CASH", "रोख खाते (Cash in Hand)", "asset", total, 0);
+      push(bkKey, bkName, "asset", 0, total);
+    } else {
+      push(bkKey, bkName, "asset", total, 0);
+      push("CASH", "रोख खाते (Cash in Hand)", "asset", 0, total);
+    }
+  } else if (vt === "credit_note") {
+    push("SALES", "विक्री परत (Sales Return)", "income", round2(sub + ro), 0);
+    if (cgst > 0) push("OUT_CGST", "Output CGST", "liability", cgst, 0);
+    if (sgst > 0) push("OUT_SGST", "Output SGST", "liability", sgst, 0);
+    if (igst > 0) push("OUT_IGST", "Output IGST", "liability", igst, 0);
+    const pa = partyAcc("asset");
+    push(pa.key, pa.name, "asset", 0, total);
+  } else if (vt === "debit_note") {
+    const pa = partyAcc("liability");
+    push(pa.key, pa.name, "liability", total, 0);
+    push("PURCHASE", "खरेदी परत (Purchase Return)", "expense", 0, round2(sub + ro));
+    if (cgst > 0) push("IN_CGST", "Input CGST", "asset", 0, cgst);
+    if (sgst > 0) push("IN_SGST", "Input SGST", "asset", 0, sgst);
+    if (igst > 0) push("IN_IGST", "Input IGST", "asset", 0, igst);
+  } else if (vt === "journal") {
+    push("EXP", "जर्नल खर्च/समायोजन", "expense", total, 0);
+    push("CAPITAL", "भांडवल/समायोजन", "liability", 0, total);
+  }
+
+  // Exact penny-balance guard (required by SQL trigger check_voucher_balanced <= 0.05)
+  let sumDr = round2(raw.reduce((s,e) => s + e.debit_amount, 0));
+  let sumCr = round2(raw.reduce((s,e) => s + e.credit_amount, 0));
+  const diff = round2(sumDr - sumCr);
+  if (Math.abs(diff) > 0 && Math.abs(diff) <= 0.5 && raw.length) {
+    if (diff > 0) raw.push({ account_key: "ROUND_OFF", account_name: "Round Off", group_type: "income", debit_amount: 0, credit_amount: diff });
+    else raw.push({ account_key: "ROUND_OFF", account_name: "Round Off", group_type: "expense", debit_amount: round2(-diff), credit_amount: 0 });
+  }
+  return raw;
+}
+
+function getAllLedgerEntries(bizId) {
+  const entries = [];
+  DB.vouchers.filter(v => v.business_id === bizId && !v.is_deleted).forEach(v => {
+    const lines = buildLedgerEntriesForVoucher(v, bizId);
+    lines.forEach(e => entries.push({
+      voucher_id: v.id, voucher_no: v.voucher_no, voucher_type: v.voucher_type,
+      date: v.voucher_date, acc_key: e.account_key, acc_name: e.account_name,
+      group: e.group_type, dr: e.debit_amount, cr: e.credit_amount
+    }));
+  });
+  return entries;
+}
+
+function computeTrialBalance(bizId) {
+  const accounts = {};
+  const addAcc = (key, name, group, dr, cr) => {
+    if (!accounts[key]) accounts[key] = { key, name, group, dr: 0, cr: 0 };
+    accounts[key].dr += Number(dr || 0);
+    accounts[key].cr += Number(cr || 0);
+  };
+  DB.ledgers.filter(l => l.business_id === bizId && !l.is_deleted && Number(l.opening_balance) !== 0).forEach(l => {
+    const key = l.code || ("LG:" + l.id);
+    addAcc(key, l.name, l.group_type, l.opening_type === "dr" ? l.opening_balance : 0, l.opening_type === "cr" ? l.opening_balance : 0);
+  });
+  DB.banks.filter(b => b.business_id === bizId && !b.is_deleted && Number(b.opening_balance) !== 0).forEach(b => {
+    addAcc("BANK:" + b.id, b.bank_name + " (Bank)", "asset", b.opening_balance, 0);
+  });
+  DB.parties.filter(p => p.business_id === bizId && !p.is_deleted && Number(p.opening_balance) !== 0).forEach(p => {
+    if (p.balance_type === "cr") {
+      addAcc("PARTY:" + p.id, p.name, "liability", 0, p.opening_balance);
+      addAcc("CAPITAL", "भांडवल खाते (Capital)", "liability", p.opening_balance, 0);
+    } else {
+      addAcc("PARTY:" + p.id, p.name, "asset", p.opening_balance, 0);
+      addAcc("CAPITAL", "भांडवल खाते (Capital)", "liability", 0, p.opening_balance);
+    }
+  });
+  getAllLedgerEntries(bizId).forEach(e => addAcc(e.acc_key, e.acc_name, e.group, e.dr, e.cr));
+
+  const rows = Object.values(accounts).map(a => {
+    const net = round2(a.dr - a.cr);
+    return { key: a.key, name: a.name, group: a.group, net_dr: net > 0 ? net : 0, net_cr: net < 0 ? round2(-net) : 0, net };
+  }).filter(r => Math.abs(r.net) > 0.005);
+
+  const totalDr = round2(rows.reduce((s,r) => s + r.net_dr, 0));
+  const totalCr = round2(rows.reduce((s,r) => s + r.net_cr, 0));
+  return { rows, totalDr, totalCr, balanced: Math.abs(totalDr - totalCr) < 0.05 };
+}
+
+function getPartyBalance(bizId, partyId) {
+  const p = DB.parties.find(x => x.id === partyId);
+  if (!p) return 0;
+  let bal = Number(p.opening_balance || 0) * (p.balance_type === "cr" ? -1 : 1);
+  getAllLedgerEntries(bizId).filter(e => e.acc_key === "PARTY:" + partyId).forEach(e => { bal += e.dr - e.cr; });
+  return round2(bal);
+}
+
+function getQuickMetrics(bizId) {
+  const td = todayStr();
+  const vs = DB.vouchers.filter(v => v.business_id === bizId && !v.is_deleted);
+  const todaySale = vs.filter(v => v.voucher_type === "sale" && v.voucher_date === td).reduce((s,v) => s + Number(v.total_amount||0), 0);
+  const todayExp = vs.filter(v => v.voucher_type === "payment" && !v.party_id && v.voucher_date === td).reduce((s,v) => s + Number(v.total_amount||0), 0);
+  const tb = computeTrialBalance(bizId);
+  const cashBal = (tb.rows.find(r => r.key === "CASH") || {}).net || 0;
+  const bankBal = tb.rows.filter(r => r.key.startsWith("BANK:")).reduce((s,r) => s + r.net, 0);
+  let receivables = 0, payables = 0;
+  DB.parties.filter(p => p.business_id === bizId && !p.is_deleted).forEach(p => {
+    const b = getPartyBalance(bizId, p.id);
+    if (b > 0.01) receivables += b;
+    if (b < -0.01) payables += Math.abs(b);
+  });
+  const pendingSync = appState.mode === "cloud"
+    ? getOfflineQueue().filter(q => q.business_id === bizId).length
+    : vs.filter(v => v.sync_status === "pending").length;
+  return { todaySale, todayExp, cashBal, bankBal, receivables, payables, pendingSync, tb };
+}
+
+/* ==================== CLOUD AUTH & BUSINESS LOADER ==================== */
+async function cloudSignIn() {
+  if (!sb) { toast("प्रथम वर Supabase सेटिंग्जमध्ये URL व Key टाका.", "warning"); return; }
+  const email = document.getElementById("authEmail").value.trim();
+  const password = document.getElementById("authPass").value;
+  if (!email || !password) { toast("ईमेल आणि पासवर्ड टाका.", "warning"); return; }
+  setLoading(true, "लॉगिन सुरू आहे...");
+  try {
+    const { data, error } = await sb.auth.signInWithPassword({ email, password });
+    if (error) throw error;
+    cloudUser = data.user;
+    await enterCloudSelector();
+  } catch (e) {
+    toast("लॉगिन अयशस्वी: " + (e.message || e), "danger");
+  } finally { setLoading(false); }
+}
+
+async function cloudSignUp() {
+  if (!sb) { toast("प्रथम Supabase URL व Key सेट करा.", "warning"); return; }
+  const email = document.getElementById("authEmail").value.trim();
+  const password = document.getElementById("authPass").value;
+  if (!email || password.length < 6) { toast("वैध ईमेल आणि किमान ६ अक्षरांचा पासवर्ड टाका.", "warning"); return; }
+  setLoading(true, "खाते तयार होत आहे...");
+  try {
+    const { data, error } = await sb.auth.signUp({ email, password });
+    if (error) throw error;
+    if (data.session) {
+      cloudUser = data.user;
+      toast("खाते तयार झाले! आता Access Code जोडा.", "success");
+      await enterCloudSelector();
+    } else {
+      toast("खाते तयार झाले! कृपया ईमेलवरील पडताळणी लिंक क्लिक करून लॉगिन करा.", "success");
+    }
+  } catch (e) {
+    toast("खाते तयार करता आले नाही: " + (e.message || e), "danger");
+  } finally { setLoading(false); }
+}
+
+async function enterCloudSelector() {
+  setLoading(true, "खात्याची माहिती आणत आहे...");
+  try {
+    const { data, error } = await sb.rpc("get_my_business_context");
+    if (error) throw error;
+    cloudContext = data || { is_super_admin: false, businesses: [] };
+    appState.mode = "cloud";
+    document.getElementById("loginScreen").classList.add("hidden");
+    document.getElementById("appShell").classList.add("hidden");
+    document.getElementById("adminScreen").classList.add("hidden");
+    document.getElementById("selectorScreen").classList.remove("hidden");
+    document.getElementById("selUserEmail").textContent = cloudUser ? cloudUser.email : "";
+    document.getElementById("selAdminBtn").classList.toggle("hidden", !cloudContext.is_super_admin);
+    renderSelectorScreen();
+  } catch (e) {
+    toast("Context लोड एरर: " + (e.message || e), "danger");
+  } finally { setLoading(false); }
+}
+
+function renderSelectorScreen() {
+  const bizList = cloudContext.businesses || [];
+  document.getElementById("selectorContent").innerHTML = `
+    ${bizList.length ? `
+      <div class="card">
+        <div class="card-head"><div class="card-title">तुमचे व्यवसाय / संस्था</div></div>
+        <div class="grid-2">
+          ${bizList.map(b => {
+            const cls = b.effective_status === "ACTIVE" ? "pill-green" : b.effective_status === "TRIAL" ? "pill-blue" : b.effective_status === "GRACE_PERIOD" ? "pill-amber" : "pill-red";
+            return `<div class="card" style="margin:0;cursor:pointer;border-color:#cbd5e1;" onclick="openCloudBusiness('${b.business_id}','${b.role}')">
+              <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+                <div><strong>${esc(b.name)}</strong><br><small class="text-muted">${esc((BIZ_TYPES[b.business_type]||{}).mr||b.business_type)} • ${esc(ROLE_LABELS[b.role]||b.role)}</small></div>
+                <span class="pill ${cls}">${esc(b.effective_status)}</span>
+              </div>
+              <div style="margin-top:8px;font-size:12px;color:#475569;">
+                कोड: <strong>${esc(b.access_code||"-")}</strong> • प्लॅन: ${esc(b.plan_name||"-")} • मुदत: ${esc(b.expiry_date||"-")}
+              </div>
+            </div>`;
+          }).join("")}
+        </div>
+      </div>` : `<div class="card"><div class="card-title">स्वागत आहे!</div><p class="card-sub">खाली तुमचा Access Code टाकून तुमचे पहिले दुकान / संस्था अॅक्टिव्हेट करा.</p></div>`}
+
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <div class="card-title">नवीन Access Code अॅक्टिव्हेट करा / डिव्हाइस जोडा</div>
+          <div class="card-sub">Super Admin कडून मिळालेला कोड (उदा. SHP-TEST26)</div>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="field"><label>Access Code *</label><input id="actCode" class="input" style="text-transform:uppercase;font-weight:700;" placeholder="SHP-XXXXXX"></div>
+        <div class="field"><label>व्यवसायाचा प्रकार (नवीन कोडसाठी)</label>
+          <select id="actType" class="select">
+            <option value="retail">लहान/मोठे दुकान</option>
+            <option value="wholesale">व्यापारी / होलसेलर</option>
+            <option value="petrol_pump">पेट्रोल पंप</option>
+            <option value="hotel">हॉटेल / रेस्टॉरंट</option>
+            <option value="trust">संस्था / शाळा / ट्रस्ट</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="field"><label>दुकान / संस्थेचे नाव (नवीन कोडसाठी)</label><input id="actName" class="input" placeholder="उदा. श्री साई किराणा"></div>
+        <div class="field"><label>मोबाईल नंबर</label><input id="actPhone" class="input" placeholder="98XXXXXXXX"></div>
+      </div>
+      <div class="form-row">
+        <div class="field"><label>GSTIN (ऐच्छिक)</label><input id="actGst" class="input" placeholder="27XXXXX..."></div>
+        <div class="field"><label>पत्ता / गाव</label><input id="actAddr" class="input" placeholder="अमळनेर, महाराष्ट्र"></div>
+      </div>
+      <button class="btn btn-primary" onclick="activateCloudCode()">अॅक्टिव्हेट करा व उघडा</button>
+    </div>
+
+    ${cloudContext.is_super_admin ? `
+      <div class="card" style="background:linear-gradient(135deg,#0f172a,#1e3a8a);color:#fff;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+          <div><strong>Super Admin नियंत्रण सक्रिय</strong><br><small style="color:#cbd5e1;">नवीन Access Codes काढा, मुदत वाढवा आणि पेमेंट्स मंजूर करा.</small></div>
+          <button class="btn btn-warning" onclick="openCloudSuperAdmin()">Admin पॅनेल उघडा</button>
+        </div>
+      </div>` : ""}
+  `;
+}
+
+async function activateCloudCode() {
+  const code = document.getElementById("actCode").value.trim().toUpperCase();
+  const bizName = document.getElementById("actName").value.trim();
+  const bizType = document.getElementById("actType").value;
+  const phone = document.getElementById("actPhone").value.trim();
+  const gstin = document.getElementById("actGst").value.trim().toUpperCase();
+  const addr = document.getElementById("actAddr").value.trim();
+  if (!code) { toast("कृपया Access Code टाका.", "warning"); return; }
+
+  setLoading(true, "अॅक्सेस कोड तपासत आहे...");
+  try {
+    const { data, error } = await sb.rpc("activate_access_code", {
+      p_code: code,
+      p_device_id: getDeviceId(),
+      p_business_name: bizName || null,
+      p_business_type: bizType,
+      p_phone: phone,
+      p_gstin: gstin,
+      p_address: addr
+    });
+    if (error) throw error;
+    toast(data.mode === "activated" ? "व्यवसाय यशस्वीरित्या सुरू झाला!" : "डिव्हाइस प्रमाणित झाले!", "success");
+    await openCloudBusiness(data.business_id, "admin");
+  } catch (e) {
+    toast("अॅक्टिव्हेशन एरर: " + (e.message || e), "danger");
+  } finally { setLoading(false); }
+}
+
+async function openCloudBusiness(bizId, role = "admin") {
+  setLoading(true, "व्यवसायाचा डेटा क्लाउडवरून आणत आहे...");
+  try {
+    await loadCloudBusinessData(bizId);
+    appState.mode = "cloud";
+    appState.businessId = bizId;
+    appState.currentRole = role;
+    appState.view = "dashboard";
+    appState.serverTrialRows = null;
+    const ac = DB.access_codes.find(a => a.business_id === bizId);
+    appState.accessCodeId = ac ? ac.id : null;
+    const biz = currentBiz();
+    if (biz && biz.preferred_language) appState.lang = biz.preferred_language === "en" ? "en" : "mr";
+
+    document.getElementById("loginScreen").classList.add("hidden");
+    document.getElementById("selectorScreen").classList.add("hidden");
+    document.getElementById("adminScreen").classList.add("hidden");
+    document.getElementById("appShell").classList.remove("hidden");
+    renderApp();
+  } catch (e) {
+    const cached = loadCloudCache(bizId);
+    if (cached) {
+      DB = cached;
+      appState.mode = "cloud";
+      appState.businessId = bizId;
+      appState.currentRole = role;
+      document.getElementById("selectorScreen").classList.add("hidden");
+      document.getElementById("appShell").classList.remove("hidden");
+      renderApp();
+      toast("ऑफलाइन कॅशमधून उघडले आहे. इंटरनेट आल्यावर Sync होईल.", "warning");
+    } else {
+      toast("डेटा लोड करताना एरर: " + (e.message || e), "danger");
+    }
+  } finally { setLoading(false); }
+}
+
+async function loadCloudBusinessData(bizId) {
+  const [
+    bizR, acR, bmR, spR, lgR, bkR, ptR, itR, vcR, viR, rmR, psR, hoR, dnR, auR, syR
+  ] = await Promise.all([
+    sb.from("businesses").select("*").eq("id", bizId),
+    sb.from("access_codes").select("*").eq("business_id", bizId),
+    sb.from("business_members").select("*").eq("business_id", bizId),
+    sb.from("subscription_payments").select("*").eq("business_id", bizId).order("created_at", { ascending: false }).limit(30),
+    sb.from("ledgers").select("*").eq("business_id", bizId).eq("is_deleted", false),
+    sb.from("banks").select("*").eq("business_id", bizId).eq("is_deleted", false),
+    sb.from("parties").select("*").eq("business_id", bizId).eq("is_deleted", false),
+    sb.from("items").select("*").eq("business_id", bizId).eq("is_deleted", false),
+    sb.from("vouchers").select("*").eq("business_id", bizId).order("voucher_date", { ascending: false }).limit(500),
+    sb.from("voucher_items").select("*").eq("business_id", bizId),
+    sb.from("calendar_reminders").select("*").eq("business_id", bizId),
+    sb.from("pump_shifts").select("*").eq("business_id", bizId).order("shift_date", { ascending: false }).limit(100),
+    sb.from("hotel_orders").select("*").eq("business_id", bizId).in("status", ["open","kot_sent"]),
+    sb.from("donations").select("*").eq("business_id", bizId).order("donation_date", { ascending: false }).limit(200),
+    sb.from("audit_logs").select("*").eq("business_id", bizId).order("created_at", { ascending: false }).limit(150),
+    sb.from("sync_logs").select("*").eq("business_id", bizId).order("synced_at", { ascending: false }).limit(50)
+  ]);
+
+  [bizR, acR, bmR, spR, lgR, bkR, ptR, itR, vcR, viR, rmR, psR, hoR, dnR, auR, syR].forEach(r => {
+    if (r.error) throw r.error;
+  });
+
+  const itemsByVoucher = {};
+  (viR.data || []).forEach(vi => {
+    if (!itemsByVoucher[vi.voucher_id]) itemsByVoucher[vi.voucher_id] = [];
+    itemsByVoucher[vi.voucher_id].push(vi);
+  });
+
+  const hotelTables = { T1:[], T2:[], T3:[], T4:[], T5:[], T6:[], PARCEL:[] };
+  (hoR.data || []).forEach(ho => { hotelTables[ho.table_code] = Array.isArray(ho.items_json) ? ho.items_json : []; });
+
+  DB = {
+    businesses: bizR.data || [],
+    access_codes: acR.data || [],
+    business_members: bmR.data || [],
+    subscription_payments: spR.data || [],
+    ledgers: lgR.data || [],
+    banks: bkR.data || [],
+    parties: ptR.data || [],
+    items: itR.data || [],
+    vouchers: (vcR.data || []).map(v => ({ ...v, items: itemsByVoucher[v.id] || [] })),
+    reminders: rmR.data || [],
+    pump_shifts: psR.data || [],
+    hotel_tables: { [bizId]: hotelTables },
+    donations: dnR.data || [],
+    audit_logs: auR.data || [],
+    sync_logs: syR.data || []
+  };
+  saveCloudCache(bizId);
+}
+
+/* ==================== LOCAL DEMO LAUNCH ==================== */
+function startLocalDemo(code) {
+  DB = loadLocalDB();
+  const ac = DB.access_codes.find(a => a.code === code) || DB.access_codes[0];
+  appState.mode = "local";
+  appState.businessId = ac.business_id;
+  appState.accessCodeId = ac.id;
+  appState.currentRole = "admin";
+  appState.view = "dashboard";
+  document.getElementById("loginScreen").classList.add("hidden");
+  document.getElementById("adminScreen").classList.add("hidden");
+  document.getElementById("appShell").classList.remove("hidden");
+  renderApp();
+  toast(`${currentBiz().name} (स्थानिक डेमो) सुरू झाले!`, "success");
+}
+
+function openDemoAdmin() {
+  DB = loadLocalDB();
+  appState.mode = "local";
+  document.getElementById("loginScreen").classList.add("hidden");
+  document.getElementById("adminScreen").classList.remove("hidden");
+  document.getElementById("adminHeaderTitle").textContent = "डेमो Super Admin पॅनेल (स्थानिक)";
+  document.getElementById("adminHeaderSub").textContent = "हा फक्त लोकल प्रिव्ह्यू आहे; क्लाउड डेटावर परिणाम होत नाही";
+  renderAdminLocal();
+}
+
+function backToSelector() {
+  if (appState.mode === "cloud") enterCloudSelector();
+  else fullLogout();
+}
+
+async function fullLogout() {
+  if (appState.mode === "cloud" && sb) {
+    try { await sb.auth.signOut(); } catch (e) {}
+  }
+  cloudUser = null;
+  appState.businessId = null;
+  document.getElementById("appShell").classList.add("hidden");
+  document.getElementById("selectorScreen").classList.add("hidden");
+  document.getElementById("adminScreen").classList.add("hidden");
+  document.getElementById("loginScreen").classList.remove("hidden");
+}
+
+function exitSuperAdmin() {
+  document.getElementById("adminScreen").classList.add("hidden");
+  if (appState.mode === "cloud") document.getElementById("selectorScreen").classList.remove("hidden");
+  else document.getElementById("loginScreen").classList.remove("hidden");
+}
+
+/* ==================== SUPER ADMIN (CLOUD + LOCAL DEMO) ==================== */
+async function openCloudSuperAdmin() {
+  if (!cloudContext.is_super_admin) { toast("फक्त Super Admin ला परवानगी आहे.", "danger"); return; }
+  document.getElementById("selectorScreen").classList.add("hidden");
+  document.getElementById("adminScreen").classList.remove("hidden");
+  document.getElementById("adminHeaderTitle").textContent = "Super Admin पॅनेल (Supabase Cloud)";
+  document.getElementById("adminHeaderSub").textContent = "रिअल-टाइम Access Codes, मुदतवाढ व पेमेंट पडताळणी";
+  await renderAdminCloud();
+}
+
+async function renderAdminCloud() {
+  setLoading(true, "Admin डेटा आणत आहे...");
+  try {
+    const [acR, bizR, payR] = await Promise.all([
+      sb.from("access_codes").select("*").order("created_at", { ascending: false }),
+      sb.from("businesses").select("id,name,business_type,phone"),
+      sb.from("subscription_payments").select("*").order("created_at", { ascending: false }).limit(50)
+    ]);
+    if (acR.error) throw acR.error;
+    renderAdminUI(acR.data || [], bizR.data || [], payR.data || [], true);
+  } catch (e) {
+    toast("Admin लोड एरर: " + (e.message || e), "danger");
+  } finally { setLoading(false); }
+}
+
+function renderAdminLocal() {
+  renderAdminUI(DB.access_codes, DB.businesses, DB.subscription_payments || [], false);
+}
+
+function renderAdminUI(codes, bizs, pays, isCloud) {
+  const total = codes.length;
+  const active = codes.filter(a => ["ACTIVE","TRIAL"].includes(getSubStatus(a).status)).length;
+  const expSoon = codes.filter(a => { const s = getSubStatus(a); return s.daysLeft >= 0 && s.daysLeft <= 15; }).length;
+  const mrr = codes.filter(a => a.status === "ACTIVE").reduce((s,a) => s + Number(a.monthly_fee||0), 0);
+  const pendingPays = pays.filter(p => p.status === "pending");
+
+  const codeRows = codes.map(ac => {
+    const biz = bizs.find(b => b.id === ac.business_id);
+    const st = getSubStatus(ac);
+    const cls = st.status === "ACTIVE" ? "pill-green" : st.status === "TRIAL" ? "pill-blue" : st.status === "GRACE_PERIOD" ? "pill-amber" : "pill-red";
+    const ph = ((biz && biz.phone) || "").replace(/\D/g,"");
+    const waText = encodeURIComponent(`नमस्कार!\nतुमचे व्यापारखाता प्रो (VyaparKhata Pro) तयार आहे.\nAccess Code: ${ac.code}\nप्लॅन: ${ac.plan_name}\nमुदत: ${ac.expiry_date}`);
+    return `<tr>
+      <td><strong>${esc(ac.code)}</strong><br><small class="text-muted">${esc(ac.plan_name)} • ₹${ac.monthly_fee}/म.</small></td>
+      <td><strong>${biz ? esc(biz.name) : esc(ac.client_hint || "(अद्याप जोडलेला नाही)")}</strong><br><small class="text-muted">${biz ? esc((BIZ_TYPES[biz.business_type]||{}).mr||"") : "नवीन कोड"}</small></td>
+      <td><span class="pill ${cls}">${st.status}</span><br><small class="text-muted">${st.daysLeft >= 0 ? st.daysLeft + " दि. बाकी" : Math.abs(st.daysLeft) + " दि. उशिरा"}</small></td>
+      <td>${esc(ac.expiry_date)}<br><small class="text-muted">डिव्हाइस: ${(ac.bound_devices||[]).length}/${ac.max_devices}</small></td>
+      <td>
+        <div style="display:flex;gap:4px;flex-wrap:wrap;">
+          <button class="btn btn-sm btn-success" onclick="adminExtend('${ac.id}',30,${Number(ac.monthly_fee||0)},${isCloud})">+30 दि.</button>
+          <button class="btn btn-sm btn-primary" onclick="adminExtend('${ac.id}',365,${Number(ac.monthly_fee||0)*12},${isCloud})">+1 वर्ष</button>
+          <button class="btn btn-sm btn-outline" onclick="adminResetDev('${ac.id}',${isCloud})">डिव्हाइस रिसेट</button>
+          <button class="btn btn-sm btn-${ac.status==='SUSPENDED'?'warning':'danger'}" onclick="adminToggleSuspend('${ac.id}','${ac.status}',${isCloud})">${ac.status==='SUSPENDED'?'चालू':'बंद'}</button>
+          <a class="btn btn-sm btn-wa" href="https://wa.me/${ph}?text=${waText}" target="_blank">WhatsApp</a>
+        </div>
+      </td>
+    </tr>`;
+  }).join("");
+
+  document.getElementById("adminContent").innerHTML = `
+    <div class="kpi-grid">
+      <div class="kpi"><div class="kpi-label">एकूण Access Codes</div><div class="kpi-val">${total}</div></div>
+      <div class="kpi"><div class="kpi-label">सक्रिय / ट्रायल</div><div class="kpi-val text-green">${active}</div></div>
+      <div class="kpi"><div class="kpi-label">१५ दिवसांत संपणारे</div><div class="kpi-val text-amber">${expSoon}</div></div>
+      <div class="kpi"><div class="kpi-label">अंदाजे मासिक महसूल</div><div class="kpi-val text-blue">${money(mrr)}</div></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title" style="margin-bottom:10px;">नवीन Access Code तयार करा</div>
+      <div class="form-row-3">
+        <div class="field"><label>ग्राहक संदर्भ / दुकानाचे नाव</label><input id="naHint" class="input" placeholder="उदा. श्री साई मेडिकल"></div>
+        <div class="field"><label>व्यवसाय प्रकार (Prefix)</label>
+          <select id="naPrefix" class="select">
+            <option value="SHP">दुकान (SHP)</option>
+            <option value="TRD">व्यापारी (TRD)</option>
+            <option value="PMP">पेट्रोल पंप (PMP)</option>
+            <option value="HTL">हॉटेल (HTL)</option>
+            <option value="TRS">संस्था / ट्रस्ट (TRS)</option>
+          </select>
+        </div>
+        <div class="field"><label>प्लॅन व मासिक फी</label>
+          <select id="naPlan" class="select">
+            <option value="Basic|199">Basic (₹199/म.)</option>
+            <option value="Business|399" selected>Business (₹399/म.)</option>
+            <option value="Special|999">Special (₹999/म.)</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row-3">
+        <div class="field"><label>वैधता (दिवस)</label><input id="naDays" type="number" class="input" value="14"></div>
+        <div class="field"><label>कमाल डिव्हाइस</label><input id="naDev" type="number" class="input" value="2"></div>
+        <div class="field"><label>स्थिती</label><select id="naStatus" class="select"><option value="TRIAL">TRIAL</option><option value="ACTIVE">ACTIVE</option></select></div>
+      </div>
+      <button class="btn btn-primary" onclick="adminCreateCode(${isCloud})">+ युनिक Access Code तयार करा</button>
+    </div>
+
+    ${pendingPays.length ? `
+      <div class="card" style="border-color:#fde68a;background:#fffbeb;">
+        <div class="card-title" style="margin-bottom:8px;">प्रलंबित UPI पेमेंट विनंत्या (${pendingPays.length})</div>
+        <div class="table-wrap"><table>
+          <thead><tr><th>तारीख</th><th>UTR / Ref</th><th class="num">रक्कम</th><th>दिवस</th><th>कृती</th></tr></thead>
+          <tbody>${pendingPays.map(p => `<tr>
+            <td>${esc(p.payment_date)}</td><td><strong>${esc(p.payment_ref)}</strong><br><small>${esc(p.notes||"")}</small></td>
+            <td class="num">${money(p.amount)}</td><td>+${p.days_added}</td>
+            <td><button class="btn btn-sm btn-success" onclick="adminVerifyPay('${p.id}','${p.access_code_id}',${p.days_added},${p.amount},'${esc(p.payment_ref)}',${isCloud})">मंजूर करा</button></td>
+          </tr>`).join("")}</tbody>
+        </table></div>
+      </div>` : ""}
+
+    <div class="card">
+      <div class="card-title" style="margin-bottom:10px;">सर्व Access Codes यादी</div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>कोड / प्लॅन</th><th>व्यवसाय / ग्राहक</th><th>स्थिती</th><th>मुदत / डिव्हाइस</th><th>कारवाई</th></tr></thead>
+        <tbody>${codeRows}</tbody>
+      </table></div>
+    </div>`;
+}
+
+async function adminCreateCode(isCloud) {
+  const hint = document.getElementById("naHint").value.trim();
+  const prefix = document.getElementById("naPrefix").value;
+  const [plan, fee] = document.getElementById("naPlan").value.split("|");
+  const days = Math.max(1, Number(document.getElementById("naDays").value || 14));
+  const maxDev = Math.max(1, Number(document.getElementById("naDev").value || 2));
+  const status = document.getElementById("naStatus").value;
+  const mods = ["gst","inventory","bank_brs","calendar"];
+  if (prefix === "PMP") mods.push("petrol_pump");
+  if (prefix === "HTL") mods.push("hotel");
+  if (prefix === "TRS") mods.push("trust");
+
+  if (isCloud) {
+    setLoading(true, "नवीन कोड तयार करत आहे...");
+    try {
+      const { data, error } = await sb.rpc("admin_generate_access_code", {
+        p_prefix: prefix, p_plan_name: plan, p_monthly_fee: Number(fee),
+        p_days: days, p_status: status, p_max_devices: maxDev,
+        p_modules: mods, p_client_hint: hint
+      });
+      if (error) throw error;
+      toast("नवीन क्लाउड कोड तयार झाला: " + data.code, "success");
+      await renderAdminCloud();
+    } catch (e) { toast("एरर: " + (e.message || e), "danger"); }
+    finally { setLoading(false); }
+  } else {
+    const code = `${prefix}-${Math.floor(100000 + Math.random()*899999)}`;
+    DB.access_codes.unshift({ id: uuidv4(), code, business_id: null, plan_name: plan, monthly_fee: Number(fee), status, start_date: todayStr(), expiry_date: addDays(todayStr(), days), max_devices: maxDev, bound_devices: [], enabled_modules: mods, client_hint: hint });
+    saveDB(); renderAdminLocal(); toast("डेमो कोड तयार: " + code, "success");
+  }
+}
+
+async function adminExtend(acId, days, amt, isCloud) {
+  const ref = isCloud ? (prompt("UPI UTR / पेमेंट रेफरन्स (ऐच्छिक):", "") || "") : "";
+  if (isCloud) {
+    setLoading(true);
+    try {
+      const { error } = await sb.rpc("admin_extend_access_code", {
+        p_access_code_id: acId, p_days: days, p_amount: amt, p_payment_ref: ref
+      });
+      if (error) throw error;
+      toast(`मुदत +${days} दिवसांनी वाढवली.`, "success");
+      await renderAdminCloud();
+    } catch (e) { toast("एरर: " + (e.message || e), "danger"); }
+    finally { setLoading(false); }
+  } else {
+    const ac = DB.access_codes.find(a => a.id === acId);
+    const base = ac.expiry_date >= todayStr() ? ac.expiry_date : todayStr();
+    ac.expiry_date = addDays(base, days); ac.status = "ACTIVE";
+    saveDB(); renderAdminLocal(); toast("डेमो मुदत वाढवली.", "success");
+  }
+}
+
+async function adminResetDev(acId, isCloud) {
+  if (isCloud) {
+    const { error } = await sb.rpc("admin_reset_devices", { p_access_code_id: acId });
+    if (error) { toast("एरर: " + error.message, "danger"); return; }
+    toast("डिव्हाइस लॉक रिसेट झाले.", "success"); await renderAdminCloud();
+  } else {
+    const ac = DB.access_codes.find(a => a.id === acId);
+    if (ac) { ac.bound_devices = []; saveDB(); renderAdminLocal(); toast("डिव्हाइस रिसेट.", "success"); }
+  }
+}
+
+async function adminToggleSuspend(acId, curr, isCloud) {
+  const next = curr === "SUSPENDED" ? "ACTIVE" : "SUSPENDED";
+  if (isCloud) {
+    const { error } = await sb.from("access_codes").update({ status: next }).eq("id", acId);
+    if (error) { toast("एरर: " + error.message, "danger"); return; }
+    await renderAdminCloud();
+  } else {
+    const ac = DB.access_codes.find(a => a.id === acId);
+    if (ac) { ac.status = next; saveDB(); renderAdminLocal(); }
+  }
+}
+
+async function adminVerifyPay(payId, acId, days, amt, ref, isCloud) {
+  if (!isCloud) return;
+  setLoading(true);
+  try {
+    const { error: e1 } = await sb.rpc("admin_extend_access_code", { p_access_code_id: acId, p_days: days, p_amount: 0, p_payment_ref: "" });
+    if (e1) throw e1;
+    const { error: e2 } = await sb.from("subscription_payments").update({ status: "verified", verified_by: cloudUser.id }).eq("id", payId);
+    if (e2) throw e2;
+    toast("पेमेंट मंजूर करून मुदत वाढवली!", "success");
+    await renderAdminCloud();
+  } catch (e) { toast("एरर: " + (e.message || e), "danger"); }
+  finally { setLoading(false); }
+}
+
+/* ==================== APP NAVIGATION & SHELL ==================== */
+function getNavItems() {
+  const biz = currentBiz();
+  const items = [
+    { id: "dashboard", label: t("dashboard"), icon: ICONS.home },
+    { id: "vouchers", label: t("vouchers"), icon: ICONS.voucher },
+    { id: "parties", label: t("parties"), icon: ICONS.party },
+    { id: "inventory", label: t("inventory"), icon: ICONS.stock },
+    { id: "bank", label: t("bank"), icon: ICONS.bank },
+    { id: "calendar", label: t("calendar"), icon: ICONS.calendar },
+    { id: "reports", label: t("reports"), icon: ICONS.reports }
+  ];
+  if (biz && ["petrol_pump","hotel","trust"].includes(biz.business_type)) {
+    const ml = biz.business_type === "petrol_pump" ? "पंप शिफ्ट मीटर" : biz.business_type === "hotel" ? "टेबल व KOT" : "देणगी / 80G पावती";
+    items.push({ id: "module", label: ml, icon: ICONS.module });
+  }
+  items.push({ id: "audit", label: t("audit"), icon: ICONS.audit }, { id: "settings", label: t("settings"), icon: ICONS.settings });
+  return items;
+}
+
+function goView(v) { appState.view = v; toggleSidebar(false); renderApp(); window.scrollTo({ top: 0, behavior: "smooth" }); }
+function toggleSidebar(open) {
+  document.getElementById("sidebar").classList.toggle("open", open);
+  document.getElementById("sidebarOverlay").classList.toggle("open", open);
+}
+function changeLang(l) { appState.lang = l; renderApp(); }
+
+function renderApp() {
+  const biz = currentBiz();
+  if (!biz) return;
+  const ac = currentAC();
+  const st = getSubStatus(ac);
+  const m = getQuickMetrics(biz.id);
+
+  document.getElementById("topBizName").textContent = biz.name;
+  document.getElementById("topBizMeta").textContent = `FY ${biz.financial_year} • ${ROLE_LABELS[appState.currentRole]}` + (biz.gstin ? ` • GST: ${biz.gstin}` : "");
+  document.getElementById("sidebarBizType").textContent = (BIZ_TYPES[biz.business_type] && BIZ_TYPES[biz.business_type][appState.lang]) || biz.business_type;
+  document.getElementById("sidebarModeMeta").textContent = appState.mode === "cloud" ? "Mode: Supabase Cloud ☁" : "Mode: Local Demo";
+  document.getElementById("sidebarSyncMeta").textContent = `Auto-Sync: ${biz.sync_time} (${biz.auto_sync?"ON":"OFF"})`;
+  document.getElementById("sideSwitchBtn").classList.toggle("hidden", appState.mode !== "cloud");
+
+  const syncBtn = document.getElementById("syncStatusBtn");
+  if (m.pendingSync > 0) {
+    syncBtn.className = "pill pill-amber";
+    syncBtn.innerHTML = `<span class="dot dot-amber"></span><span>${m.pendingSync} सिंक बाकी</span>`;
+  } else {
+    syncBtn.className = "pill pill-green";
+    syncBtn.innerHTML = `<span class="dot dot-green"></span><span>${appState.mode==='cloud'?'Cloud Synced':'Synced'}</span>`;
+  }
+
+  const subBadge = document.getElementById("subBadge");
+  if (st.status === "ACTIVE") { subBadge.className = "pill pill-blue hide-mobile"; subBadge.textContent = `${st.daysLeft} दि. बाकी`; }
+  else if (st.status === "TRIAL") { subBadge.className = "pill pill-green hide-mobile"; subBadge.textContent = `TRIAL (${st.daysLeft} दि.)`; }
+  else if (st.status === "GRACE_PERIOD") { subBadge.className = "pill pill-amber hide-mobile"; subBadge.textContent = "Grace Period"; }
+  else { subBadge.className = "pill pill-red hide-mobile"; subBadge.textContent = `Read-Only`; }
+
+  const banner = document.getElementById("statusBannerSlot");
+  if (st.status === "EXPIRED" || st.status === "SUSPENDED") {
+    banner.innerHTML = `<div class="status-banner" style="background:var(--danger-soft);color:#b91c1c;border:1px solid #fecaca;"><span>सबस्क्रिप्शन समाप्त/स्थगित आहे — नवीन बिल बंद आहे, पण वाचन व बॅकअप सुरू आहे.</span><button class="btn btn-sm btn-danger" onclick="goView('settings')">पेमेंट रेफरन्स पाठवा</button></div>`;
+  } else if (st.status === "GRACE_PERIOD") {
+    banner.innerHTML = `<div class="status-banner" style="background:var(--warning-soft);color:#b45309;border:1px solid #fde68a;"><span>सबस्क्रिप्शनची मुदत संपली आहे (Grace Period). कृपया रिन्यू करा.</span><button class="btn btn-sm btn-warning" onclick="goView('settings')">रिन्यू करा</button></div>`;
+  } else if (appState.mode === "local") {
+    banner.innerHTML = `<div class="status-banner" style="background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe;"><span>डेमो प्रिव्ह्यू मोड: हा डेटा फक्त या ब्राउझरमध्ये आहे. व्यावसायिक वापरासाठी लॉगिनवरून Supabase जोडा.</span></div>`;
+  } else banner.innerHTML = "";
+
+  const navItems = getNavItems();
+  document.getElementById("sidebarNav").innerHTML = navItems.map(n =>
+    `<button class="nav-item ${appState.view===n.id?"active":""}" onclick="goView('${n.id}')">${n.icon}<span>${n.label}</span></button>`
+  ).join("");
+  const mobileTabs = ["dashboard","vouchers","parties","calendar","reports"].map(id => navItems.find(x => x.id === id));
+  document.getElementById("bottomNav").innerHTML = mobileTabs.map(n =>
+    `<button class="bnav-btn ${appState.view===n.id?"active":""}" onclick="goView('${n.id}')">${n.icon}<span>${n.id==="vouchers"?"बिलिंग":n.id==="parties"?"पार्टी":n.id==="calendar"?"कॅलेंडर":n.id==="reports"?"रिपोर्ट्स":"होम"}</span></button>`
+  ).join("");
+
+  const vc = document.getElementById("viewContainer");
+  switch (appState.view) {
+    case "dashboard": renderDashboard(vc); break;
+    case "vouchers": renderVouchers(vc); break;
+    case "parties": renderParties(vc); break;
+    case "inventory": renderInventory(vc); break;
+    case "bank": renderBank(vc); break;
+    case "calendar": renderCalendar(vc); break;
+    case "reports": renderReports(vc); break;
+    case "module": renderSpecialModule(vc); break;
+    case "audit": renderAudit(vc); break;
+    case "settings": renderSettings(vc); break;
+    default: renderDashboard(vc);
+  }
+}
+
+/* ==================== VIEW: DASHBOARD ==================== */
+function renderDashboard(el) {
+  const biz = currentBiz();
+  const m = getQuickMetrics(biz.id);
+  const recent = DB.vouchers.filter(v => v.business_id === biz.id && !v.is_deleted)
+    .sort((a,b) => (b.voucher_date + (b.updated_at||"")).localeCompare(a.voucher_date + (a.updated_at||""))).slice(0, 6);
+  const lowStock = DB.items.filter(i => i.business_id === biz.id && !i.is_deleted && Number(i.stock_qty) <= Number(i.min_stock));
+  const upRem = DB.reminders.filter(r => r.business_id === biz.id && !r.is_done && r.due_date <= addDays(todayStr(), 4));
+
+  el.innerHTML = `
+    <div class="quick-actions">
+      <button class="qa-btn qa-sale" onclick="openVoucherModal('sale')">+ ${t("sale")}</button>
+      <button class="qa-btn qa-purchase" onclick="openVoucherModal('purchase')">+ ${t("purchase")}</button>
+      <button class="qa-btn qa-receipt" onclick="openVoucherModal('receipt')">+ ${t("receipt")}</button>
+      <button class="qa-btn qa-payment" onclick="openVoucherModal('payment')">+ ${t("payment")}</button>
+    </div>
+
+    <div class="kpi-grid">
+      <div class="kpi"><div class="kpi-label">आजची विक्री</div><div class="kpi-val text-blue">${money(m.todaySale)}</div><div class="kpi-note">आजचा खर्च: ${money(m.todayExp)}</div></div>
+      <div class="kpi"><div class="kpi-label">हातातील रोख (Cash)</div><div class="kpi-val">${money(m.cashBal)}</div><div class="kpi-note">बँक बॅलन्स: ${money(m.bankBal)}</div></div>
+      <div class="kpi"><div class="kpi-label">एकूण येणे (Receivables)</div><div class="kpi-val text-green">${money(m.receivables)}</div><div class="kpi-note">ग्राहक उधारी</div></div>
+      <div class="kpi"><div class="kpi-label">एकूण देणे (Payables)</div><div class="kpi-val text-red">${money(m.payables)}</div><div class="kpi-note">सप्लायर देय</div></div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-head">
+          <div><div class="card-title">अलीकडील व्यवहार</div><div class="card-sub">Auto-Sync वेळ: ${biz.sync_time}</div></div>
+          <button class="btn btn-sm btn-outline" onclick="goView('vouchers')">सर्व पहा</button>
+        </div>
+        <div class="table-wrap"><table>
+          <thead><tr><th>दिनांक / क्र.</th><th>प्रकार / पार्टी</th><th class="num">रक्कम</th><th>सिंक</th></tr></thead>
+          <tbody>
+            ${recent.map(v => `<tr>
+              <td>${esc(v.voucher_date)}<br><small class="text-muted">${esc(v.voucher_no)}</small></td>
+              <td><span class="pill ${v.voucher_type==='sale'?'pill-blue':v.voucher_type==='receipt'?'pill-green':v.voucher_type==='payment'?'pill-amber':'pill-slate'}">${v.voucher_type}</span> ${esc(v.party_name||"-")}</td>
+              <td class="num"><strong>${money(v.total_amount)}</strong></td>
+              <td><span class="dot ${v.sync_status==='synced'?'dot-green':'dot-amber'}"></span></td>
+            </tr>`).join("") || '<tr><td colspan="4" class="text-muted" style="text-align:center;">अजून व्यवहार नाही.</td></tr>'}
+          </tbody>
+        </table></div>
+      </div>
+
+      <div>
+        <div class="card">
+          <div class="card-head"><div class="card-title">ताज्या आठवणी</div><button class="btn btn-sm btn-outline" onclick="goView('calendar')">कॅलेंडर</button></div>
+          ${upRem.map(r => `<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border);gap:8px;">
+            <div><strong>${esc(r.title)}</strong><br><small class="text-muted">${r.due_date} ${Number(r.amount)?"• "+money(r.amount):""}</small></div>
+            <button class="btn btn-sm btn-success" onclick="markReminderDone('${r.id}')">✓ पूर्ण</button>
+          </div>`).join("") || '<p class="text-muted">ताज्या आठवणी नाहीत.</p>'}
+        </div>
+        <div class="card">
+          <div class="card-head"><div class="card-title">कमी स्टॉक अलर्ट</div><button class="btn btn-sm btn-outline" onclick="goView('inventory')">स्टॉक</button></div>
+          ${lowStock.map(i => `<div style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--border);">
+            <span>${esc(i.name)}</span><span class="pill pill-red">${i.stock_qty} ${esc(i.unit)}</span></div>`).join("") || '<p class="text-muted">सर्व वस्तूंचा स्टॉक पुरेसा आहे.</p>'}
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="background:linear-gradient(135deg,#eff6ff,#f0fdfa);border-color:#bfdbfe;">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+        <div>
+          <strong>डबल-एंट्री तेरीज तपासणी:</strong>
+          <span class="${m.tb.balanced?'text-green':'text-red'}" style="font-weight:700;margin-left:6px;">${m.tb.balanced?'✓ संतुलित':'⚠ तपासा'}</span>
+          <div style="font-size:12px;color:#475569;">Debit: ${money(m.tb.totalDr)} | Credit: ${money(m.tb.totalCr)}</div>
+        </div>
+        <button class="btn btn-sm btn-primary" onclick="appState.reportTab='trial';goView('reports')">तेरीज पत्रक पहा</button>
+      </div>
+    </div>`;
+}
+
+/* ==================== VIEW: VOUCHERS ==================== */
+function renderVouchers(el) {
+  const biz = currentBiz();
+  const vs = DB.vouchers.filter(v => v.business_id === biz.id && !v.is_deleted)
+    .sort((a,b) => (b.voucher_date + b.voucher_no).localeCompare(a.voucher_date + a.voucher_no));
+
+  el.innerHTML = `
+    <div class="card">
+      <div class="card-head">
+        <div><div class="card-title">सर्व व्हाउचर्स व बिले</div><div class="card-sub">ऑफलाइन retry वर स्टॉक दुप्पट न होता अॅटॉमिक सिंक</div></div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button class="btn btn-sm btn-primary" onclick="openVoucherModal('sale')">+ विक्री</button>
+          <button class="btn btn-sm btn-dark" onclick="openVoucherModal('purchase')">+ खरेदी</button>
+          <button class="btn btn-sm btn-success" onclick="openVoucherModal('receipt')">+ जमा</button>
+          <button class="btn btn-sm btn-warning" onclick="openVoucherModal('payment')">+ खर्च</button>
+          <button class="btn btn-sm btn-outline" onclick="openVoucherModal('contra')">+ Contra</button>
+          <button class="btn btn-sm btn-outline" onclick="openVoucherModal('credit_note')">+ Cr Note</button>
+          <button class="btn btn-sm btn-outline" onclick="openVoucherModal('debit_note')">+ Dr Note</button>
+        </div>
+      </div>
+      <div style="margin-bottom:10px;display:flex;gap:8px;flex-wrap:wrap;">
+        <input id="vSearch" class="input" style="max-width:260px;" placeholder="बिल क्र. किंवा पार्टी शोधा..." oninput="filterVoucherRows()">
+        <select id="vTypeFilter" class="select" style="max-width:160px;" onchange="filterVoucherRows()">
+          <option value="">सर्व प्रकार</option>
+          <option value="sale">Sale</option><option value="purchase">Purchase</option>
+          <option value="receipt">Receipt</option><option value="payment">Payment</option>
+          <option value="contra">Contra</option><option value="credit_note">Credit Note</option>
+          <option value="debit_note">Debit Note</option><option value="journal">Journal</option>
+        </select>
+      </div>
+      <div class="table-wrap"><table id="vTable">
+        <thead><tr><th>बिल / दिनांक</th><th>प्रकार</th><th>पार्टी / तपशील</th><th>पेमेंट</th><th class="num">एकूण</th><th class="num">प्राप्त/दिले</th><th>कृती</th></tr></thead>
+        <tbody>${vs.map(v => `<tr data-type="${v.voucher_type}" data-search="${esc((v.voucher_no+' '+v.party_name+' '+(v.notes||'')).toLowerCase())}">
+          <td><strong>${esc(v.voucher_no)}</strong><br><small class="text-muted">${esc(v.voucher_date)}</small></td>
+          <td><span class="pill ${v.voucher_type==='sale'?'pill-blue':v.voucher_type==='receipt'?'pill-green':'pill-slate'}">${v.voucher_type}</span></td>
+          <td>${esc(v.party_name||"-")}<br><small class="text-muted">${esc(v.notes||"")}</small></td>
+          <td>${esc(v.payment_mode)} ${v.sync_status==='pending'?'<span class="pill pill-amber">पेंडिंग</span>':''}</td>
+          <td class="num"><strong>${money(v.total_amount)}</strong></td>
+          <td class="num">${money(v.paid_amount)}</td>
+          <td><div style="display:flex;gap:4px;">
+            <button class="btn btn-sm btn-outline" onclick="openPrintModal('${v.id}')">प्रिंट/बिल</button>
+            <button class="btn btn-sm btn-danger" onclick="softDeleteVoucher('${v.id}')">हटवा</button>
+          </div></td>
+        </tr>`).join("") || '<tr><td colspan="7" style="text-align:center;" class="text-muted">कोणताही व्यवहार नाही.</td></tr>'}</tbody>
+      </table></div>
+    </div>`;
+}
+
+function filterVoucherRows() {
+  const q = (document.getElementById("vSearch").value || "").toLowerCase();
+  const tp = document.getElementById("vTypeFilter").value;
+  document.querySelectorAll("#vTable tbody tr").forEach(tr => {
+    tr.style.display = ((!q || (tr.dataset.search||"").includes(q)) && (!tp || tr.dataset.type === tp)) ? "" : "none";
+  });
+}
+
+let modalLines = [];
+function openVoucherModal(type) {
+  if (!canWrite()) return;
+  const biz = currentBiz();
+  const parties = DB.parties.filter(p => p.business_id === biz.id && !p.is_deleted);
+  const banks = DB.banks.filter(b => b.business_id === biz.id && !b.is_deleted);
+  const items = DB.items.filter(i => i.business_id === biz.id && !i.is_deleted);
+  const isItemType = ["sale","purchase","credit_note","debit_note"].includes(type);
+  modalLines = isItemType ? [{ item_id: "", item_name: "", hsn_sac: "", qty: 1, rate: 0, gst_percent: biz.gst_scheme === "regular" ? 5 : 0 }] : [];
+  const tMap = { sale:"नवीन विक्री बिल", purchase:"नवीन खरेदी नोंद", receipt:"जमा व्हाउचर (Receipt)", payment:"खर्च व्हाउचर (Payment)", contra:"कॉन्ट्रा (Cash ↔ Bank)", credit_note:"क्रेडिट नोट (Sales Return)", debit_note:"डेबिट नोट (Purchase Return)", journal:"जर्नल नोंद" };
+
+  showModal(`
+    <div class="modal modal-lg">
+      <div class="modal-head"><h3>${tMap[type]||type}</h3><button class="btn btn-sm btn-outline" onclick="closeModal()">✕</button></div>
+      <div class="modal-body">
+        <div class="form-row-3">
+          <div class="field"><label>दिनांक</label><input id="vmDate" type="date" class="input" value="${todayStr()}"></div>
+          <div class="field"><label>पार्टी निवडा</label>
+            <select id="vmParty" class="select" onchange="if(modalLines.length)renderVmLines()">
+              <option value="">-- रोख / इतर --</option>
+              ${parties.map(p => `<option value="${p.id}" data-state="${p.state_code}">${esc(p.name)} (${p.party_type})</option>`).join("")}
+            </select>
+          </div>
+          <div class="field"><label>पेमेंट प्रकार</label>
+            <select id="vmMode" class="select">
+              <option value="cash">रोख (Cash)</option><option value="upi">UPI</option>
+              <option value="bank">बँक ट्रान्सफर</option>${isItemType?'<option value="credit">उधारी (Credit)</option>':''}
+            </select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="field"><label>बँक खाते</label>
+            <select id="vmBank" class="select">
+              ${banks.map(b => `<option value="${b.id}">${esc(b.bank_name)} - ${esc(b.acc_no.slice(-4))}</option>`).join("") || '<option value="">प्रथम बँक जोडा</option>'}
+            </select>
+          </div>
+          ${type === "contra" ? `<div class="field"><label>ट्रान्सफर दिशा</label><select id="vmContraDir" class="select"><option value="deposit">रोख → बँकेत जमा</option><option value="withdraw">बँक → रोख काढणे</option></select></div>`
+            : `<div class="field"><label>पार्टी नाव (रोख/खर्च असल्यास)</label><input id="vmPartyText" class="input" placeholder="उदा. रोख ग्राहक किंवा भाडे"></div>`}
+        </div>
+        ${isItemType ? `
+          <div class="card" style="background:var(--surface-2);padding:12px;">
+            <div class="card-head" style="margin-bottom:8px;">
+              <strong>वस्तू / सेवा यादी</strong>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                <select id="quickItemSel" class="select" style="width:auto;padding:4px 8px;font-size:12px;">
+                  <option value="">स्टॉकमधून निवडा...</option>
+                  ${items.map(it => `<option value="${it.id}">${esc(it.name)} (₹${type==='purchase'?it.purchase_rate:it.sale_rate})</option>`).join("")}
+                </select>
+                <button class="btn btn-sm btn-outline" onclick="addVmLine(true,'${type}')">+ निवडा</button>
+                <button class="btn btn-sm btn-primary" onclick="addVmLine(false,'${type}')">+ रिक्त ओळ</button>
+              </div>
+            </div>
+            <div id="vmLinesBox"></div>
+            <div id="vmTotalsBox" style="text-align:right;margin-top:8px;font-size:13px;"></div>
+          </div>
+          <div class="form-row">
+            <div class="field"><label>आत्ता प्राप्त / दिलेली रक्कम (₹)</label><input id="vmPaid" type="number" step="0.01" class="input" placeholder="ऑटोमॅटिकसाठी रिकामे ठेवा"></div>
+            <div class="field"><label>टीप (Notes)</label><input id="vmNotes" class="input"></div>
+          </div>`
+          : `<div class="form-row"><div class="field"><label>रक्कम (₹)</label><input id="vmFlatAmt" type="number" step="0.01" class="input"></div><div class="field"><label>टीप / तपशील</label><input id="vmNotes" class="input"></div></div>`}
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-outline" onclick="closeModal()">रद्द</button>
+        <button class="btn btn-primary" onclick="saveVoucher('${type}')">सेव्ह करा (Double-Entry)</button>
+      </div>
+    </div>`);
+  if (isItemType) renderVmLines();
+}
+
+function addVmLine(fromStock, type) {
+  if (fromStock) {
+    const it = DB.items.find(x => x.id === document.getElementById("quickItemSel").value);
+    if (!it) return;
+    modalLines.push({ item_id: it.id, item_name: it.name, hsn_sac: it.hsn_sac||"", qty: 1, rate: type==="purchase"?Number(it.purchase_rate):Number(it.sale_rate), gst_percent: currentBiz().gst_scheme==="regular"?Number(it.gst_percent||0):0 });
+  } else {
+    modalLines.push({ item_id: "", item_name: "", hsn_sac: "", qty: 1, rate: 0, gst_percent: currentBiz().gst_scheme==="regular"?5:0 });
+  }
+  renderVmLines();
+}
+
+function renderVmLines() {
+  const box = document.getElementById("vmLinesBox"); if (!box) return;
+  box.innerHTML = modalLines.map((ln, idx) => `
+    <div style="display:grid;grid-template-columns:2fr 0.8fr 1fr 0.8fr auto;gap:6px;margin-bottom:6px;align-items:center;">
+      <input class="input" placeholder="वस्तूचे नाव" value="${esc(ln.item_name)}" oninput="modalLines[${idx}].item_name=this.value">
+      <input type="number" step="0.001" class="input" placeholder="Qty" value="${ln.qty}" oninput="modalLines[${idx}].qty=Number(this.value||0);updateVmTotals()">
+      <input type="number" step="0.01" class="input" placeholder="दर" value="${ln.rate}" oninput="modalLines[${idx}].rate=Number(this.value||0);updateVmTotals()">
+      <select class="select" onchange="modalLines[${idx}].gst_percent=Number(this.value);updateVmTotals()">
+        ${[0,5,12,18,28].map(g => `<option value="${g}" ${Number(ln.gst_percent)===g?'selected':''}>${g}%</option>`).join("")}
+      </select>
+      <button class="btn btn-sm btn-danger" onclick="modalLines.splice(${idx},1);renderVmLines()">✕</button>
+    </div>`).join("");
+  updateVmTotals();
+}
+
+function computeVmTotals() {
+  const biz = currentBiz();
+  const pSel = document.getElementById("vmParty");
+  const pState = pSel && pSel.selectedOptions[0] ? (pSel.selectedOptions[0].dataset.state || biz.state_code) : biz.state_code;
+  const interState = pState && pState !== biz.state_code;
+  let sub = 0, taxTotal = 0;
+  const items = modalLines.filter(l => l.item_name.trim() && l.qty > 0).map(l => {
+    const taxable_amount = round2(Number(l.qty) * Number(l.rate));
+    const tax_amount = biz.gst_scheme === "regular" ? round2(taxable_amount * Number(l.gst_percent || 0) / 100) : 0;
+    sub += taxable_amount; taxTotal += tax_amount;
+    return { item_id: l.item_id || null, item_name: l.item_name.trim(), hsn_sac: l.hsn_sac || "", qty: Number(l.qty), rate: Number(l.rate), gst_percent: Number(l.gst_percent||0), taxable_amount, tax_amount, line_total: round2(taxable_amount + tax_amount) };
+  });
+  sub = round2(sub); taxTotal = round2(taxTotal);
+  const cgst = interState ? 0 : round2(taxTotal / 2);
+  const sgst = interState ? 0 : round2(taxTotal - cgst);
+  const igst = interState ? taxTotal : 0;
+  const exact = round2(sub + cgst + sgst + igst);
+  const total = Math.round(exact);
+  const round_off = round2(total - exact);
+  return { items, sub, cgst, sgst, igst, round_off, total, interState };
+}
+
+function updateVmTotals() {
+  const tb = document.getElementById("vmTotalsBox"); if (!tb) return;
+  const c = computeVmTotals();
+  tb.innerHTML = `करपात्र: <strong>${money(c.sub)}</strong> • ${c.interState?`IGST: ${money(c.igst)}`:`CGST: ${money(c.cgst)} + SGST: ${money(c.sgst)}`} • Round-off: ${c.round_off.toFixed(2)}<br><strong style="font-size:16px;">एकूण बिल: ${money(c.total)}</strong>`;
+}
+
+async function persistVoucherAtomic(vObj) {
+  const bizId = vObj.business_id;
+  const entries = buildLedgerEntriesForVoucher(vObj, bizId);
+  const voucherPayload = {
+    id: vObj.id, business_id: bizId, financial_year: vObj.financial_year,
+    voucher_no: vObj.voucher_no, voucher_type: vObj.voucher_type, voucher_date: vObj.voucher_date,
+    party_id: vObj.party_id || null, party_name: vObj.party_name || "",
+    payment_mode: vObj.payment_mode, bank_id: vObj.bank_id || null,
+    contra_dir: vObj.contra_dir || "", state_code: vObj.state_code || "27",
+    subtotal: vObj.subtotal, cgst: vObj.cgst, sgst: vObj.sgst, igst: vObj.igst,
+    round_off: vObj.round_off, total_amount: vObj.total_amount, paid_amount: vObj.paid_amount,
+    notes: vObj.notes || "", is_deleted: !!vObj.is_deleted
+  };
+
+  if (appState.mode === "cloud") {
+    try {
+      if (!navigator.onLine) throw new Error("OFFLINE");
+      const { error } = await sb.rpc("save_voucher_atomic", {
+        p_voucher: voucherPayload,
+        p_items: vObj.items || [],
+        p_entries: entries
+      });
+      if (error) throw error;
+      vObj.sync_status = "synced";
+      return { synced: true };
+    } catch (err) {
+      if (err && String(err.message||"").includes("Forbidden")) throw err;
+      vObj.sync_status = "pending";
+      enqueueOffline({ kind: "voucher", record_id: vObj.id, business_id: bizId, payload: { voucher: voucherPayload, items: vObj.items || [], entries } });
+      return { synced: false, error: err };
+    }
+  }
+  vObj.sync_status = "pending";
+  return { synced: false };
+}
+
+async function saveVoucher(type) {
+  const biz = currentBiz();
+  const date = document.getElementById("vmDate").value || todayStr();
+  const party_id = document.getElementById("vmParty").value || null;
+  const partyObj = party_id ? DB.parties.find(p => p.id === party_id) : null;
+  const party_name = partyObj ? partyObj.name : ((document.getElementById("vmPartyText")||{}).value || (type==="sale"?"रोख ग्राहक":""));
+  const payment_mode = document.getElementById("vmMode").value;
+  const bank_id = (document.getElementById("vmBank").value || null);
+  const notes = (document.getElementById("vmNotes")||{}).value || "";
+  const isItemType = ["sale","purchase","credit_note","debit_note"].includes(type);
+  const count = DB.vouchers.filter(v => v.business_id === biz.id && v.voucher_type === type).length + 1;
+  const pfx = { sale: biz.invoice_prefix||"INV-", purchase:"PUR-", receipt:"RCP-", payment:"PAY-", contra:"CNT-", credit_note:"CN-", debit_note:"DN-", journal:"JRN-" };
+  const voucher_no = pfx[type] + String(count).padStart(3,"0");
+
+  let vObj;
+  if (isItemType) {
+    const calc = computeVmTotals();
+    if (!calc.items.length) { toast("किमान एक वस्तूचे नाव आणि प्रमाण टाका.", "warning"); return; }
+    const paidRaw = document.getElementById("vmPaid").value;
+    const paid = paidRaw !== "" ? round2(paidRaw) : (payment_mode === "credit" ? 0 : calc.total);
+    if (type === "sale" && partyObj && Number(partyObj.credit_limit) > 0 && calc.total > paid) {
+      if (getPartyBalance(biz.id, partyObj.id) + (calc.total - paid) > Number(partyObj.credit_limit)) {
+        toast(`सावधान: ${partyObj.name} यांची क्रेडिट मर्यादा ओलांडली!`, "warning");
+      }
+    }
+    vObj = {
+      id: uuidv4(), business_id: biz.id, financial_year: biz.financial_year, voucher_no, voucher_type: type, voucher_date: date,
+      party_id, party_name, payment_mode, bank_id, contra_dir: "", state_code: partyObj ? partyObj.state_code : biz.state_code,
+      items: calc.items, subtotal: calc.sub, cgst: calc.cgst, sgst: calc.sgst, igst: calc.igst,
+      round_off: calc.round_off, total_amount: calc.total, paid_amount: paid, notes,
+      sync_status: "pending", is_deleted: false, created_role: appState.currentRole, updated_at: new Date().toISOString()
+    };
+  } else {
+    const amt = round2(document.getElementById("vmFlatAmt").value || 0);
+    if (amt <= 0) { toast("योग्य रक्कम टाका.", "warning"); return; }
+    vObj = {
+      id: uuidv4(), business_id: biz.id, financial_year: biz.financial_year, voucher_no, voucher_type: type, voucher_date: date,
+      party_id, party_name, payment_mode, bank_id,
+      contra_dir: type === "contra" ? document.getElementById("vmContraDir").value : "",
+      state_code: biz.state_code, items: [], subtotal: amt, cgst: 0, sgst: 0, igst: 0, round_off: 0,
+      total_amount: amt, paid_amount: amt, notes, sync_status: "pending", is_deleted: false,
+      created_role: appState.currentRole, updated_at: new Date().toISOString()
+    };
+  }
+
+  try {
+    const res = await persistVoucherAtomic(vObj);
+    // Update local stock display
+    if (isItemType) {
+      vObj.items.forEach(it => {
+        if (it.item_id) {
+          const st = DB.items.find(x => x.id === it.item_id);
+          if (st) st.stock_qty = round2(Number(st.stock_qty) + ((type==="sale"||type==="debit_note") ? -Number(it.qty) : Number(it.qty)));
+        }
+      });
+    }
+    DB.vouchers.unshift(vObj);
+    logAuditLocal("CREATE_VOUCHER", `${voucher_no} (${type}) - ${money(vObj.total_amount)}`);
+    saveDB(); closeModal(); renderApp();
+    toast(res.synced ? `${voucher_no} क्लाउडवर सेव्ह झाले!` : `${voucher_no} स्थानिक सेव्ह झाले (Sync बाकी).`, res.synced?"success":"warning");
+    if (isItemType && type === "sale") openPrintModal(vObj.id);
+  } catch (e) { toast("सेव्ह अयशस्वी: " + (e.message || e), "danger"); }
+}
+
+async function softDeleteVoucher(id) {
+  if (!canWrite()) return;
+  const v = DB.vouchers.find(x => x.id === id); if (!v) return;
+  if (!confirm(`${v.voucher_no} रीसायकल बिनमध्ये हलवायचे का?`)) return;
+  v.is_deleted = true; v.updated_at = new Date().toISOString();
+  if (appState.mode === "cloud") {
+    const { error } = await sb.from("vouchers").update({ is_deleted: true }).eq("id", id);
+    if (error) { v.is_deleted = false; toast("एरर: " + error.message, "danger"); return; }
+  } else logAuditLocal("DELETE_VOUCHER", v.voucher_no);
+  saveDB(); renderApp(); toast("रीसायकल बिनमध्ये हलवले.", "warning");
+}
+
+/* ==================== PRINT / INVOICE PREVIEW ==================== */
+let currentPrintFmt = "a4", currentPrintId = null;
+function openPrintModal(id) { currentPrintId = id; currentPrintFmt = "a4"; renderPrintModal(); }
+function setPrintFmt(f) { currentPrintFmt = f; renderPrintModal(); }
+
+function renderPrintModal() {
+  const v = DB.vouchers.find(x => x.id === currentPrintId); if (!v) return;
+  const biz = currentBiz();
+  const bk = DB.banks.find(b => b.id === v.bank_id) || DB.banks.find(b => b.business_id === biz.id);
+  const party = DB.parties.find(p => p.id === v.party_id);
+  const upiUri = biz.upi_id ? `upi://pay?pa=${encodeURIComponent(biz.upi_id)}&pn=${encodeURIComponent(biz.name)}&am=${Number(v.total_amount).toFixed(2)}&cu=INR&tn=${encodeURIComponent(v.voucher_no)}` : "";
+  const qrUrl = upiUri ? `https://api.qrserver.com/v1/create-qr-code/?size=110x110&data=${encodeURIComponent(upiUri)}` : "";
+  const waMsg = encodeURIComponent(`*${biz.name}*\nबिल क्र.: ${v.voucher_no}\nदिनांक: ${v.voucher_date}\nग्राहक: ${v.party_name}\nएकूण: ${money(v.total_amount)}\nप्राप्त: ${money(v.paid_amount)}\nबाकी: ${money(Math.max(0,v.total_amount-v.paid_amount))}\n${biz.upi_id?"UPI: "+biz.upi_id:""}\nधन्यवाद!`);
+  const waPhone = party ? (party.phone||"").replace(/\D/g,"") : "";
+
+  let paperHtml = "";
+  if (currentPrintFmt === "a4") {
+    paperHtml = `<div id="printArea" class="invoice-paper">
+      <div class="inv-header">
+        <div><h2 style="font-size:20px;">${esc(biz.name)}</h2><div>${esc(biz.address)}</div><div>फोन: ${esc(biz.phone)} ${biz.gstin?`• GSTIN: <strong>${esc(biz.gstin)}</strong>`:""}</div></div>
+        <div style="text-align:right;"><strong style="font-size:15px;">${v.voucher_type==='sale'?'TAX INVOICE / बिल':v.voucher_type.toUpperCase()}</strong><div>क्र.: <strong>${esc(v.voucher_no)}</strong></div><div>दिनांक: ${esc(v.voucher_date)}</div></div>
+      </div>
+      <div style="margin-bottom:12px;display:flex;justify-content:space-between;gap:12px;">
+        <div><strong>प्रति:</strong> ${esc(v.party_name||"रोख ग्राहक")}<br>${party?`${esc(party.location)} • ${esc(party.phone)}`:""}${party&&party.gstin?`<br>GSTIN: ${esc(party.gstin)}`:""}</div>
+        <div>पेमेंट: <strong>${esc(v.payment_mode)}</strong></div>
+      </div>
+      ${(v.items||[]).length ? `<table class="inv-table" style="margin-bottom:12px;">
+        <thead><tr><th>#</th><th>वस्तू</th><th>HSN</th><th class="num">प्रमाण</th><th class="num">दर</th><th class="num">GST%</th><th class="num">रक्कम</th></tr></thead>
+        <tbody>${v.items.map((it,i)=>`<tr><td>${i+1}</td><td>${esc(it.item_name)}</td><td>${esc(it.hsn_sac||"-")}</td><td class="num">${it.qty}</td><td class="num">${money(it.rate)}</td><td class="num">${it.gst_percent}%</td><td class="num">${money(it.line_total)}</td></tr>`).join("")}</tbody>
+      </table>` : `<div style="padding:12px;border:1px solid #cbd5e1;margin-bottom:12px;">${esc(v.notes||v.voucher_type)} — <strong>${money(v.total_amount)}</strong></div>`}
+      <div style="display:flex;justify-content:space-between;gap:16px;align-items:flex-start;">
+        <div style="font-size:12px;">
+          ${bk?`<strong>बँक तपशील:</strong><br>${esc(bk.bank_name)}<br>A/C: ${esc(bk.acc_no)} | IFSC: ${esc(bk.ifsc)}`:""}
+          ${biz.upi_id?`<div style="margin-top:6px;"><strong>UPI:</strong> ${esc(biz.upi_id)}</div>`:""}
+          ${qrUrl?`<img src="${qrUrl}" alt="UPI QR" style="width:88px;height:88px;margin-top:6px;border:1px solid #cbd5e1;padding:2px;" onerror="this.style.display='none'">`:""}
+        </div>
+        <div style="min-width:210px;font-size:13px;">
+          <div style="display:flex;justify-content:space-between;padding:2px 0;"><span>करपात्र:</span><span>${money(v.subtotal)}</span></div>
+          ${v.cgst>0?`<div style="display:flex;justify-content:space-between;"><span>CGST:</span><span>${money(v.cgst)}</span></div>`:""}
+          ${v.sgst>0?`<div style="display:flex;justify-content:space-between;"><span>SGST:</span><span>${money(v.sgst)}</span></div>`:""}
+          ${v.igst>0?`<div style="display:flex;justify-content:space-between;"><span>IGST:</span><span>${money(v.igst)}</span></div>`:""}
+          <div style="display:flex;justify-content:space-between;padding:6px 0;border-top:2px solid #0f172a;font-size:16px;font-weight:800;"><span>एकूण:</span><span>${money(v.total_amount)}</span></div>
+          <div style="display:flex;justify-content:space-between;font-size:12px;"><span>प्राप्त:</span><span>${money(v.paid_amount)}</span></div>
+          <div style="display:flex;justify-content:space-between;font-size:12px;color:#b91c1c;"><span>बाकी:</span><span>${money(Math.max(0,v.total_amount-v.paid_amount))}</span></div>
+        </div>
+      </div>
+      <div style="margin-top:16px;border-top:1px solid #cbd5e1;padding-top:6px;font-size:11px;color:#475569;">${esc(biz.terms||"")}</div>
+    </div>`;
+  } else {
+    const cls = currentPrintFmt === "thermal58" ? "thermal-58" : "thermal-80";
+    paperHtml = `<div id="printArea" class="invoice-paper ${cls}">
+      <div style="text-align:center;"><strong>${esc(biz.name)}</strong><br>${esc(biz.address)}<br>Ph: ${esc(biz.phone)}<br>${biz.gstin?"GST: "+esc(biz.gstin):""}</div>
+      <div class="inv-sep"></div><div>${esc(v.voucher_no)} | ${esc(v.voucher_date)}<br>${esc(v.party_name||"Cash")}</div><div class="inv-sep"></div>
+      ${(v.items||[]).map(it=>`<div style="display:flex;justify-content:space-between;"><span>${esc(it.item_name)} x${it.qty}</span><span>${Number(it.line_total).toFixed(2)}</span></div>`).join("")}
+      <div class="inv-sep"></div>
+      <div style="display:flex;justify-content:space-between;font-weight:800;"><span>TOTAL:</span><span>Rs.${Number(v.total_amount).toFixed(2)}</span></div>
+      <div style="display:flex;justify-content:space-between;"><span>Paid:</span><span>${Number(v.paid_amount).toFixed(2)}</span></div>
+      <div class="inv-sep"></div><div style="text-align:center;font-size:10px;">धन्यवाद!</div>
+    </div>`;
+  }
+
+  showModal(`<div class="modal modal-lg">
+    <div class="modal-head no-print"><h3>बिल प्रिंट / WhatsApp शेअर</h3><button class="btn btn-sm btn-outline" onclick="closeModal()">✕</button></div>
+    <div class="modal-body">
+      <div class="no-print" style="display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap;">
+        <button class="btn btn-sm ${currentPrintFmt==='a4'?'btn-primary':'btn-outline'}" onclick="setPrintFmt('a4')">A4 Tax Invoice</button>
+        <button class="btn btn-sm ${currentPrintFmt==='thermal80'?'btn-primary':'btn-outline'}" onclick="setPrintFmt('thermal80')">थर्मल 80mm</button>
+        <button class="btn btn-sm ${currentPrintFmt==='thermal58'?'btn-primary':'btn-outline'}" onclick="setPrintFmt('thermal58')">थर्मल 58mm</button>
+      </div>
+      ${paperHtml}
+    </div>
+    <div class="modal-foot no-print">
+      <a class="btn btn-wa" href="https://wa.me/${waPhone}?text=${waMsg}" target="_blank">WhatsApp वर पाठवा</a>
+      <button class="btn btn-primary" onclick="window.print()">प्रिंट / PDF</button>
+      <button class="btn btn-outline" onclick="closeModal()">बंद करा</button>
+    </div>
+  </div>`);
+}
+
+/* ==================== VIEW: PARTIES ==================== */
+function renderParties(el) {
+  const biz = currentBiz();
+  const ps = DB.parties.filter(p => p.business_id === biz.id && !p.is_deleted);
+  el.innerHTML = `<div class="card">
+    <div class="card-head">
+      <div><div class="card-title">ग्राहक व सप्लायर यादी (Party Master)</div><div class="card-sub">फोन, ठिकाण, GSTIN, क्रेडिट मर्यादा व लेजर स्टेटमेंट</div></div>
+      <button class="btn btn-primary" onclick="openPartyModal()">+ नवीन पार्टी</button>
+    </div>
+    <div class="field" style="max-width:300px;"><input id="pSearch" class="input" placeholder="नाव, फोन किंवा ठिकाण शोधा..." oninput="filterPartyRows()"></div>
+    <div class="table-wrap"><table id="pTable">
+      <thead><tr><th>नाव / प्रकार</th><th>फोन व ठिकाण</th><th>GSTIN</th><th class="num">सध्याची बाकी</th><th>कृती</th></tr></thead>
+      <tbody>${ps.map(p => {
+        const bal = getPartyBalance(biz.id, p.id);
+        const waRem = encodeURIComponent(`नमस्कार ${p.name},\n${biz.name} कडून थकीत रक्कम ${money(bal)} आहे. कृपया सोयीने जमा करावी.\n${biz.upi_id?"UPI: "+biz.upi_id:""}`);
+        return `<tr data-search="${esc((p.name+' '+(p.phone||'')+' '+(p.location||'')).toLowerCase())}">
+          <td><strong>${esc(p.name)}</strong><br><span class="pill pill-slate">${esc(p.party_type)}</span></td>
+          <td>${esc(p.phone||"-")}<br><small class="text-muted">${esc(p.location||"")}</small></td>
+          <td>${esc(p.gstin||"-")}</td>
+          <td class="num"><strong class="${bal>0.01?'text-green':bal<-0.01?'text-red':''}">${money(Math.abs(bal))}</strong><br><small class="text-muted">${bal>0.01?'येणे (Dr)':bal<-0.01?'देणे (Cr)':'निल'}</small></td>
+          <td><div style="display:flex;gap:4px;flex-wrap:wrap;">
+            <button class="btn btn-sm btn-outline" onclick="openPartyLedger('${p.id}')">लेजर</button>
+            ${bal>1?`<a class="btn btn-sm btn-wa" href="https://wa.me/${(p.phone||"").replace(/\D/g,"")}?text=${waRem}" target="_blank">रिमाइंडर</a>`:""}
+            <button class="btn btn-sm btn-outline" onclick="openPartyModal('${p.id}')">बदल</button>
+          </div></td>
+        </tr>`;
+      }).join("") || '<tr><td colspan="5" style="text-align:center;" class="text-muted">कोणतीही पार्टी नाही.</td></tr>'}</tbody>
+    </table></div>
+  </div>`;
+}
+
+function filterPartyRows() {
+  const q = (document.getElementById("pSearch").value || "").toLowerCase();
+  document.querySelectorAll("#pTable tbody tr").forEach(tr => { tr.style.display = (!q || (tr.dataset.search||"").includes(q)) ? "" : "none"; });
+}
+
+function openPartyModal(id="") {
+  if (!canWrite()) return;
+  const p = id ? DB.parties.find(x => x.id === id) : { party_type:"customer", name:"", phone:"", location:"", state_code:"27", gstin:"", credit_limit:0, opening_balance:0, balance_type:"dr" };
+  showModal(`<div class="modal">
+    <div class="modal-head"><h3>${id?"पार्टी अपडेट":"नवीन ग्राहक / सप्लायर"}</h3><button class="btn btn-sm btn-outline" onclick="closeModal()">✕</button></div>
+    <div class="modal-body">
+      <div class="form-row"><div class="field"><label>नाव *</label><input id="pmName" class="input" value="${esc(p.name)}"></div>
+        <div class="field"><label>प्रकार</label><select id="pmType" class="select">
+          <option value="customer" ${p.party_type==='customer'?'selected':''}>ग्राहक</option>
+          <option value="supplier" ${p.party_type==='supplier'?'selected':''}>सप्लायर</option>
+          <option value="both" ${p.party_type==='both'?'selected':''}>दोन्ही</option>
+        </select></div>
+      </div>
+      <div class="form-row"><div class="field"><label>मोबाईल</label><input id="pmPhone" class="input" value="${esc(p.phone||"")}"></div>
+        <div class="field"><label>ठिकाण / पत्ता</label><input id="pmLoc" class="input" value="${esc(p.location||"")}"></div></div>
+      <div class="form-row"><div class="field"><label>राज्य</label><select id="pmState" class="select">${STATES.map(s=>`<option value="${s[0]}" ${p.state_code===s[0]?'selected':''}>${s[1]}</option>`).join("")}</select></div>
+        <div class="field"><label>GSTIN</label><input id="pmGst" class="input" value="${esc(p.gstin||"")}"></div></div>
+      <div class="form-row-3"><div class="field"><label>क्रेडिट मर्यादा</label><input id="pmLimit" type="number" class="input" value="${p.credit_limit||0}"></div>
+        <div class="field"><label>आरंभीची बाकी</label><input id="pmOpen" type="number" class="input" value="${p.opening_balance||0}"></div>
+        <div class="field"><label>प्रकार</label><select id="pmBalType" class="select"><option value="dr" ${p.balance_type==='dr'?'selected':''}>येणे (Dr)</option><option value="cr" ${p.balance_type==='cr'?'selected':''}>देणे (Cr)</option></select></div></div>
+    </div>
+    <div class="modal-foot"><button class="btn btn-outline" onclick="closeModal()">रद्द</button><button class="btn btn-primary" onclick="saveParty('${id}')">सेव्ह</button></div>
+  </div>`);
+}
+
+async function saveParty(id) {
+  const name = document.getElementById("pmName").value.trim(); if (!name) { toast("नाव आवश्यक आहे.", "warning"); return; }
+  const row = {
+    id: id || uuidv4(), business_id: appState.businessId, name,
+    party_type: document.getElementById("pmType").value,
+    phone: document.getElementById("pmPhone").value.trim(),
+    location: document.getElementById("pmLoc").value.trim(),
+    state_code: document.getElementById("pmState").value,
+    gstin: document.getElementById("pmGst").value.trim().toUpperCase(),
+    credit_limit: round2(document.getElementById("pmLimit").value || 0),
+    opening_balance: round2(document.getElementById("pmOpen").value || 0),
+    balance_type: document.getElementById("pmBalType").value,
+    sync_status: appState.mode === "cloud" ? "synced" : "pending",
+    is_deleted: false
+  };
+  if (appState.mode === "cloud") {
+    try {
+      if (!navigator.onLine) throw new Error("OFFLINE");
+      const { error } = await sb.from("parties").upsert(row);
+      if (error) throw error;
+    } catch (e) {
+      row.sync_status = "pending";
+      enqueueOffline({ kind: "party", record_id: row.id, business_id: row.business_id, payload: row });
+    }
+  }
+  const idx = DB.parties.findIndex(x => x.id === row.id);
+  if (idx >= 0) DB.parties[idx] = row; else DB.parties.push(row);
+  logAuditLocal(id ? "EDIT_PARTY" : "ADD_PARTY", name);
+  saveDB(); closeModal(); renderApp(); toast("पार्टी सेव्ह झाली.", "success");
+}
+
+function openPartyLedger(partyId) {
+  const biz = currentBiz(), p = DB.parties.find(x => x.id === partyId);
+  const entries = getAllLedgerEntries(biz.id).filter(e => e.acc_key === "PARTY:" + partyId).sort((a,b)=>a.date.localeCompare(b.date));
+  let run = Number(p.opening_balance||0) * (p.balance_type==="cr"?-1:1);
+  showModal(`<div class="modal modal-lg">
+    <div class="modal-head"><h3>लेजर — ${esc(p.name)}</h3><button class="btn btn-sm btn-outline" onclick="closeModal()">✕</button></div>
+    <div class="modal-body"><div class="table-wrap"><table>
+      <thead><tr><th>दिनांक</th><th>व्हाउचर</th><th class="num">Debit</th><th class="num">Credit</th><th class="num">चालू बाकी</th></tr></thead>
+      <tbody>${entries.map(e => { run += e.dr - e.cr; return `<tr><td>${esc(e.date)}</td><td>${esc(e.voucher_no)} (${e.voucher_type})</td><td class="num">${e.dr?money(e.dr):"-"}</td><td class="num">${e.cr?money(e.cr):"-"}</td><td class="num"><strong>${money(Math.abs(run))} ${run>=0?'Dr':'Cr'}</strong></td></tr>`; }).join("") || '<tr><td colspan="5" style="text-align:center;" class="text-muted">व्यवहार नाही.</td></tr>'}</tbody>
+    </table></div></div>
+    <div class="modal-foot"><button class="btn btn-outline" onclick="closeModal()">बंद</button></div>
+  </div>`);
+}
+
+/* ==================== VIEW: INVENTORY ==================== */
+function renderInventory(el) {
+  const biz = currentBiz();
+  const items = DB.items.filter(i => i.business_id === biz.id && !i.is_deleted);
+  const val = items.reduce((s,i) => s + Number(i.stock_qty||0)*Number(i.purchase_rate||0), 0);
+  el.innerHTML = `<div class="card">
+    <div class="card-head">
+      <div><div class="card-title">इन्व्हेंटरी / स्टॉक</div><div class="card-sub">एकूण स्टॉक मूल्य: <strong>${money(val)}</strong></div></div>
+      <button class="btn btn-primary" onclick="openItemModal()">+ नवीन वस्तू</button>
+    </div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>वस्तू / SKU</th><th>HSN</th><th class="num">खरेदी</th><th class="num">विक्री</th><th class="num">GST%</th><th class="num">स्टॉक</th><th>कृती</th></tr></thead>
+      <tbody>${items.map(i => `<tr>
+        <td><strong>${esc(i.name)}</strong><br><small class="text-muted">${esc(i.sku||"-")}</small></td>
+        <td>${esc(i.hsn_sac||"-")}</td><td class="num">${money(i.purchase_rate)}</td><td class="num">${money(i.sale_rate)}</td>
+        <td class="num">${i.gst_percent}%</td>
+        <td class="num"><span class="pill ${Number(i.stock_qty)<=Number(i.min_stock)?'pill-red':'pill-green'}">${i.stock_qty} ${esc(i.unit)}</span></td>
+        <td><button class="btn btn-sm btn-outline" onclick="openItemModal('${i.id}')">बदल</button></td>
+      </tr>`).join("") || '<tr><td colspan="7" style="text-align:center;" class="text-muted">कोणतीही वस्तू नाही.</td></tr>'}</tbody>
+    </table></div>
+  </div>`;
+}
+
+function openItemModal(id="") {
+  if (!canWrite()) return;
+  const it = id ? DB.items.find(x => x.id === id) : { name:"", sku:"", hsn_sac:"", unit:"नग", purchase_rate:0, sale_rate:0, gst_percent:5, stock_qty:0, min_stock:5, batch_no:"", expiry_date:"" };
+  showModal(`<div class="modal">
+    <div class="modal-head"><h3>${id?"वस्तू अपडेट":"नवीन वस्तू"}</h3><button class="btn btn-sm btn-outline" onclick="closeModal()">✕</button></div>
+    <div class="modal-body">
+      <div class="form-row"><div class="field"><label>नाव *</label><input id="imName" class="input" value="${esc(it.name)}"></div><div class="field"><label>SKU / बारकोड</label><input id="imSku" class="input" value="${esc(it.sku||"")}"></div></div>
+      <div class="form-row-3"><div class="field"><label>HSN/SAC</label><input id="imHsn" class="input" value="${esc(it.hsn_sac||"")}"></div><div class="field"><label>युनिट</label><input id="imUnit" class="input" value="${esc(it.unit||"नग")}"></div>
+        <div class="field"><label>GST %</label><select id="imGst" class="select">${[0,5,12,18,28].map(g=>`<option value="${g}" ${Number(it.gst_percent)===g?'selected':''}>${g}%</option>`).join("")}</select></div></div>
+      <div class="form-row-3"><div class="field"><label>खरेदी दर</label><input id="imPur" type="number" class="input" value="${it.purchase_rate||0}"></div><div class="field"><label>विक्री दर</label><input id="imSale" type="number" class="input" value="${it.sale_rate||0}"></div><div class="field"><label>स्टॉक</label><input id="imStock" type="number" step="0.001" class="input" value="${it.stock_qty||0}"></div></div>
+      <div class="form-row-3"><div class="field"><label>कमी अलर्ट</label><input id="imMin" type="number" class="input" value="${it.min_stock||5}"></div><div class="field"><label>बॅच क्र.</label><input id="imBatch" class="input" value="${esc(it.batch_no||"")}"></div><div class="field"><label>Expiry</label><input id="imExp" type="date" class="input" value="${esc(it.expiry_date||"")}"></div></div>
+    </div>
+    <div class="modal-foot"><button class="btn btn-outline" onclick="closeModal()">रद्द</button><button class="btn btn-primary" onclick="saveItem('${id}')">सेव्ह</button></div>
+  </div>`);
+}
+
+async function saveItem(id) {
+  const name = document.getElementById("imName").value.trim(); if (!name) return;
+  const row = {
+    id: id || uuidv4(), business_id: appState.businessId, name,
+    sku: document.getElementById("imSku").value.trim(), hsn_sac: document.getElementById("imHsn").value.trim(),
+    unit: document.getElementById("imUnit").value.trim() || "नग",
+    gst_percent: Number(document.getElementById("imGst").value),
+    purchase_rate: round2(document.getElementById("imPur").value || 0),
+    sale_rate: round2(document.getElementById("imSale").value || 0),
+    stock_qty: Number(document.getElementById("imStock").value || 0),
+    min_stock: Number(document.getElementById("imMin").value || 5),
+    batch_no: document.getElementById("imBatch").value.trim(),
+    expiry_date: document.getElementById("imExp").value || null,
+    is_deleted: false
+  };
+  if (appState.mode === "cloud") {
+    const { error } = await sb.from("items").upsert(row);
+    if (error) { toast("एरर: " + error.message, "danger"); return; }
+  }
+  const idx = DB.items.findIndex(x => x.id === row.id);
+  if (idx >= 0) DB.items[idx] = row; else DB.items.push(row);
+  saveDB(); closeModal(); renderApp(); toast("वस्तू सेव्ह झाली.", "success");
+}
+
+/* ==================== VIEW: BANK & BRS ==================== */
+function renderBank(el) {
+  const biz = currentBiz(), banks = DB.banks.filter(b => b.business_id === biz.id && !b.is_deleted);
+  const tb = computeTrialBalance(biz.id);
+  el.innerHTML = `<div class="card">
+    <div class="card-head"><div><div class="card-title">संस्थेची बँक खाती</div><div class="card-sub">बिलावर प्रिंट होणारे बँक तपशील व UPI ID</div></div><button class="btn btn-primary" onclick="openBankModal()">+ बँक खाते</button></div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>बँक</th><th>खाते क्र. / IFSC</th><th>UPI ID</th><th class="num">चालू बॅलन्स</th></tr></thead>
+      <tbody>${banks.map(b => {
+        const r = tb.rows.find(x => x.key === "BANK:" + b.id);
+        return `<tr><td><strong>${esc(b.bank_name)}</strong></td><td>${esc(b.acc_no)}<br><small>${esc(b.ifsc)}</small></td><td>${esc(b.upi_id||"-")}</td><td class="num"><strong>${money(r?r.net:b.opening_balance)}</strong></td></tr>`;
+      }).join("") || '<tr><td colspan="4" class="text-muted">अजून बँक खाते जोडलेले नाही.</td></tr>'}</tbody>
+    </table></div>
+  </div>
+  <div class="card">
+    <div class="card-title" style="margin-bottom:6px;">बँक स्टेटमेंट जुळण (CSV BRS)</div>
+    <p class="card-sub" style="margin-bottom:10px;">फॉरमॅट: <code>date,description,amount</code></p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+      <input type="file" accept=".csv,.txt" class="input" style="max-width:280px;" onchange="handleBrsCsv(this)">
+      <button class="btn btn-sm btn-outline" onclick="loadSampleBrs()">सॅम्पल तपासा</button>
+    </div>
+    ${appState.brsRows.length ? `<div class="table-wrap"><table>
+      <thead><tr><th>दिनांक</th><th>तपशील</th><th class="num">रक्कम</th><th>स्थिती</th></tr></thead>
+      <tbody>${appState.brsRows.map(r=>`<tr><td>${esc(r.date)}</td><td>${esc(r.desc)}</td><td class="num">${money(r.amount)}</td><td>${r.matched?`<span class="pill pill-green">✓ जुळले (${esc(r.matchNo)})</span>`:'<span class="pill pill-amber">जुळले नाही</span>'}</td></tr>`).join("")}</tbody>
+    </table></div>` : ""}
+  </div>`;
+}
+
+function openBankModal() {
+  if (!canWrite()) return;
+  showModal(`<div class="modal">
+    <div class="modal-head"><h3>नवीन बँक खाते</h3><button class="btn btn-sm btn-outline" onclick="closeModal()">✕</button></div>
+    <div class="modal-body">
+      <div class="field"><label>बँकेचे नाव *</label><input id="bkName" class="input"></div>
+      <div class="form-row"><div class="field"><label>खाते क्र. *</label><input id="bkAcc" class="input"></div><div class="field"><label>IFSC</label><input id="bkIfsc" class="input"></div></div>
+      <div class="form-row"><div class="field"><label>UPI ID</label><input id="bkUpi" class="input"></div><div class="field"><label>आरंभीची शिल्लक (₹)</label><input id="bkOpen" type="number" class="input" value="0"></div></div>
+    </div>
+    <div class="modal-foot"><button class="btn btn-outline" onclick="closeModal()">रद्द</button><button class="btn btn-primary" onclick="saveBank()">सेव्ह</button></div>
+  </div>`);
+}
+
+async function saveBank() {
+  const bank_name = document.getElementById("bkName").value.trim();
+  const acc_no = document.getElementById("bkAcc").value.trim();
+  if (!bank_name || !acc_no) return;
+  const opening_balance = round2(document.getElementById("bkOpen").value || 0);
+  const row = { id: uuidv4(), business_id: appState.businessId, bank_name, acc_no, ifsc: document.getElementById("bkIfsc").value.trim().toUpperCase(), upi_id: document.getElementById("bkUpi").value.trim(), opening_balance, is_deleted: false };
+  const cap = DB.ledgers.find(l => l.business_id === appState.businessId && l.code === "CAPITAL");
+  if (appState.mode === "cloud") {
+    const { error } = await sb.from("banks").insert(row);
+    if (error) { toast("एरर: " + error.message, "danger"); return; }
+    if (cap && opening_balance > 0) {
+      const nextCap = round2(Number(cap.opening_balance||0) + opening_balance);
+      await sb.from("ledgers").update({ opening_balance: nextCap }).eq("id", cap.id);
+      cap.opening_balance = nextCap;
+    }
+  } else if (cap) cap.opening_balance = round2(Number(cap.opening_balance||0) + opening_balance);
+  DB.banks.push(row);
+  saveDB(); closeModal(); renderApp(); toast("बँक खाते जोडले.", "success");
+}
+
+function parseBrsText(text) {
+  const vs = DB.vouchers.filter(v => v.business_id === appState.businessId && !v.is_deleted);
+  appState.brsRows = text.split(/\r?\n/).filter(l=>l.trim()).map(line => {
+    const p = line.split(","); if (p.length < 3) return null;
+    const amt = Number(p[2].replace(/[^\d.-]/g,"")); if (!amt || isNaN(amt)) return null;
+    const m = vs.find(v => Math.abs(Number(v.paid_amount) - Math.abs(amt)) < 0.5);
+    return { date: p[0].trim(), desc: p[1].trim(), amount: amt, matched: !!m, matchNo: m ? m.voucher_no : "" };
+  }).filter(Boolean);
+  renderApp();
+}
+function handleBrsCsv(inp) { const f = inp.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => parseBrsText(String(r.result||"")); r.readAsText(f); }
+function loadSampleBrs() { parseBrsText(`${addDays(todayStr(),-2)},UPI Sale,1593\n${todayStr()},Bank SMS Charges,-18`); }
+
+/* ==================== VIEW: CALENDAR ==================== */
+function renderCalendar(el) {
+  const biz = currentBiz(), y = appState.calYear, m = appState.calMonth;
+  const firstDay = new Date(y, m, 1).getDay(), dim = new Date(y, m+1, 0).getDate();
+  const names = ["जानेवारी","फेब्रुवारी","मार्च","एप्रिल","मे","जून","जुलै","ऑगस्ट","सप्टेंबर","ऑक्टोबर","नोव्हेंबर","डिसेंबर"];
+  const vs = DB.vouchers.filter(v => v.business_id === biz.id && !v.is_deleted);
+  const rms = DB.reminders.filter(r => r.business_id === biz.id);
+  let cells = "";
+  for (let i=0;i<firstDay;i++) cells += `<div class="cal-cell other"></div>`;
+  for (let d=1;d<=dim;d++) {
+    const ds = `${y}-${String(m+1).padStart(2,"0")}-${String(d).padStart(2,"0")}`;
+    const vc = vs.filter(v=>v.voucher_date===ds).length, rc = rms.filter(r=>r.due_date===ds&&!r.is_done).length;
+    cells += `<div class="cal-cell ${ds===todayStr()?'today':''} ${ds===appState.calSelected?'selected':''}" onclick="appState.calSelected='${ds}';renderApp()">
+      <span class="cal-day-num">${d}</span>
+      <div class="cal-dots">${vc?`<span class="cal-badge cb-v">${vc} व्य.</span>`:""}${rc?`<span class="cal-badge cb-r">${rc} रि.</span>`:""}</div>
+    </div>`;
+  }
+  const selVs = vs.filter(v=>v.voucher_date===appState.calSelected), selRs = rms.filter(r=>r.due_date===appState.calSelected);
+  el.innerHTML = `<div class="card">
+    <div class="card-head">
+      <div style="display:flex;align-items:center;gap:8px;"><button class="btn btn-sm btn-outline" onclick="shiftMonth(-1)">◀</button><strong>${names[m]} ${y}</strong><button class="btn btn-sm btn-outline" onclick="shiftMonth(1)">▶</button></div>
+      <button class="btn btn-sm btn-primary" onclick="openReminderModal()">+ नवीन आठवण</button>
+    </div>
+    <div class="cal-grid">${["रवि","सोम","मंगळ","बुध","गुरु","शुक्र","शनि"].map(w=>`<div class="cal-head">${w}</div>`).join("")}${cells}</div>
+  </div>
+  <div class="grid-2">
+    <div class="card"><div class="card-title" style="margin-bottom:8px;">${appState.calSelected} व्यवहार</div>${selVs.map(v=>`<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border);"><span><strong>${esc(v.voucher_no)}</strong> • ${esc(v.party_name)}</span><strong>${money(v.total_amount)}</strong></div>`).join("")||'<p class="text-muted">व्यवहार नाही.</p>'}</div>
+    <div class="card"><div class="card-title" style="margin-bottom:8px;">${appState.calSelected} आठवणी</div>${selRs.map(r=>`<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--border);"><span style="${r.is_done?'text-decoration:line-through;opacity:0.6':''}">${esc(r.title)} ${Number(r.amount)?money(r.amount):""}</span>${!r.is_done?`<button class="btn btn-sm btn-success" onclick="markReminderDone('${r.id}')">✓</button>`:'<span class="pill pill-green">पूर्ण</span>'}</div>`).join("")||'<p class="text-muted">रिमाइंडर नाही.</p>'}</div>
+  </div>`;
+}
+function shiftMonth(dir) { appState.calMonth += dir; if (appState.calMonth<0){appState.calMonth=11;appState.calYear--;} if (appState.calMonth>11){appState.calMonth=0;appState.calYear++;} renderApp(); }
+function openReminderModal() {
+  if (!canWrite()) return;
+  showModal(`<div class="modal"><div class="modal-head"><h3>नवीन आठवण</h3><button class="btn btn-sm btn-outline" onclick="closeModal()">✕</button></div>
+    <div class="modal-body"><div class="field"><label>शीर्षक *</label><input id="rmTitle" class="input"></div>
+      <div class="form-row"><div class="field"><label>तारीख</label><input id="rmDate" type="date" class="input" value="${appState.calSelected}"></div><div class="field"><label>रक्कम</label><input id="rmAmt" type="number" class="input" value="0"></div></div></div>
+    <div class="modal-foot"><button class="btn btn-outline" onclick="closeModal()">रद्द</button><button class="btn btn-primary" onclick="saveReminder()">सेव्ह</button></div></div>`);
+}
+async function saveReminder() {
+  const title = document.getElementById("rmTitle").value.trim(); if (!title) return;
+  const row = { id: uuidv4(), business_id: appState.businessId, title, due_date: document.getElementById("rmDate").value, amount: round2(document.getElementById("rmAmt").value||0), is_done: false };
+  if (appState.mode === "cloud") { const { error } = await sb.from("calendar_reminders").insert(row); if (error){ toast("एरर: "+error.message,"danger"); return; } }
+  DB.reminders.push(row); saveDB(); closeModal(); renderApp(); toast("आठवण जोडली.", "success");
+}
+async function markReminderDone(id) {
+  const r = DB.reminders.find(x => x.id === id); if (!r) return;
+  r.is_done = true;
+  if (appState.mode === "cloud") await sb.from("calendar_reminders").update({ is_done: true }).eq("id", id);
+  saveDB(); renderApp();
+}
+
+/* ==================== VIEW: REPORTS ==================== */
+function renderReports(el) {
+  const biz = currentBiz(), tab = appState.reportTab;
+  const tb = computeTrialBalance(biz.id);
+  const vs = DB.vouchers.filter(v => v.business_id === biz.id && !v.is_deleted);
+  let body = "";
+
+  if (tab === "daybook") {
+    body = `<div class="card-head"><div class="card-title">रोजकीर्द (Day Book)</div><button class="btn btn-sm btn-success" onclick="exportCsvDaybook()">Excel/CSV डाउनलोड</button></div>
+      <div class="table-wrap"><table><thead><tr><th>दिनांक</th><th>क्र.</th><th>प्रकार</th><th>पार्टी</th><th>पेमेंट</th><th class="num">रक्कम</th></tr></thead>
+      <tbody>${vs.sort((a,b)=>b.voucher_date.localeCompare(a.voucher_date)).map(v=>`<tr><td>${v.voucher_date}</td><td>${esc(v.voucher_no)}</td><td>${v.voucher_type}</td><td>${esc(v.party_name)}</td><td>${v.payment_mode}</td><td class="num">${money(v.total_amount)}</td></tr>`).join("")}</tbody></table></div>`;
+  } else if (tab === "trial") {
+    const showRows = appState.serverTrialRows ? appState.serverTrialRows : tb.rows.map(r => ({ account_name: r.name, group_type: r.group, net_dr: r.net_dr, net_cr: r.net_cr }));
+    const sDr = round2(showRows.reduce((s,r)=>s+Number(r.net_dr||0),0));
+    const sCr = round2(showRows.reduce((s,r)=>s+Number(r.net_cr||0),0));
+    body = `<div class="card-head"><div class="card-title">तेरीज पत्रक (Trial Balance) ${appState.serverTrialRows?'<span class="pill pill-blue">सर्व्हर डेटा</span>':''}</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          ${appState.mode==='cloud'?`<button class="btn btn-sm btn-primary" onclick="fetchServerTrialBalance()">सर्व्हरवरून पडताळा</button>`:""}
+          <span class="pill ${Math.abs(sDr-sCr)<0.05?'pill-green':'pill-red'}">${Math.abs(sDr-sCr)<0.05?'✓ संतुलित':'⚠ तपासा'}</span>
+        </div></div>
+      <div class="table-wrap"><table><thead><tr><th>खाते</th><th>गट</th><th class="num">Debit</th><th class="num">Credit</th></tr></thead>
+      <tbody>${showRows.map(r=>`<tr><td><strong>${esc(r.account_name)}</strong></td><td>${esc(r.group_type)}</td><td class="num">${Number(r.net_dr)?money(r.net_dr):"-"}</td><td class="num">${Number(r.net_cr)?money(r.net_cr):"-"}</td></tr>`).join("")}
+      <tr style="background:#f1f5f9;font-weight:800;"><td colspan="2">एकूण</td><td class="num">${money(sDr)}</td><td class="num">${money(sCr)}</td></tr></tbody></table></div>`;
+  } else if (tab === "pnl") {
+    const sales = tb.rows.filter(r=>r.key==="SALES").reduce((s,r)=>s+r.net_cr-r.net_dr,0);
+    const other = tb.rows.filter(r=>r.key==="OTHER_INC").reduce((s,r)=>s+r.net_cr-r.net_dr,0);
+    const pur = tb.rows.filter(r=>r.key==="PURCHASE").reduce((s,r)=>s+r.net_dr-r.net_cr,0);
+    const exp = tb.rows.filter(r=>r.key==="EXP").reduce((s,r)=>s+r.net_dr-r.net_cr,0);
+    const np = round2((sales + other) - (pur + exp));
+    body = `<div class="card-head"><div class="card-title">नफा-तोटा पत्रक (P&amp;L)</div><button class="btn btn-sm btn-primary" onclick="window.print()">PDF प्रिंट</button></div>
+      <div id="printArea" class="grid-2">
+        <table><thead><tr><th>खर्च / खरेदी</th><th class="num">रक्कम</th></tr></thead><tbody><tr><td>खरेदी</td><td class="num">${money(pur)}</td></tr><tr><td>खर्च</td><td class="num">${money(exp)}</td></tr>${np>=0?`<tr style="background:#f0fdf4;font-weight:800;"><td>निव्वळ नफा</td><td class="num text-green">${money(np)}</td></tr>`:""}</tbody></table>
+        <table><thead><tr><th>उत्पन्न / विक्री</th><th class="num">रक्कम</th></tr></thead><tbody><tr><td>विक्री</td><td class="num">${money(sales)}</td></tr><tr><td>इतर उत्पन्न</td><td class="num">${money(other)}</td></tr>${np<0?`<tr style="background:#fef2f2;font-weight:800;"><td>निव्वळ तोटा</td><td class="num text-red">${money(Math.abs(np))}</td></tr>`:""}</tbody></table>
+      </div>`;
+  } else if (tab === "bs") {
+    const sales = tb.rows.filter(r=>r.key==="SALES").reduce((s,r)=>s+r.net_cr-r.net_dr,0);
+    const other = tb.rows.filter(r=>r.key==="OTHER_INC").reduce((s,r)=>s+r.net_cr-r.net_dr,0);
+    const pur = tb.rows.filter(r=>r.key==="PURCHASE").reduce((s,r)=>s+r.net_dr-r.net_cr,0);
+    const exp = tb.rows.filter(r=>r.key==="EXP").reduce((s,r)=>s+r.net_dr-r.net_cr,0);
+    const np = round2((sales + other) - (pur + exp));
+    const bsA = tb.rows.filter(r=>!["income","expense"].includes(r.group)&&r.net>0);
+    const bsL = tb.rows.filter(r=>!["income","expense"].includes(r.group)&&r.net<0);
+    const totA = round2(bsA.reduce((s,r)=>s+r.net,0)), totL = round2(bsL.reduce((s,r)=>s+Math.abs(r.net),0)+np);
+    body = `<div class="card-head"><div class="card-title">ताळेबंद (Balance Sheet — FY ${biz.financial_year})</div><span class="pill ${Math.abs(totA-totL)<1?'pill-green':'pill-amber'}">${money(totA)}</span></div>
+      <div class="grid-2">
+        <table><thead><tr><th>देयता व भांडवल</th><th class="num">रक्कम</th></tr></thead><tbody>${bsL.map(r=>`<tr><td>${esc(r.name)}</td><td class="num">${money(Math.abs(r.net))}</td></tr>`).join("")}<tr><td><strong>चालू नफा/तोटा</strong></td><td class="num">${money(np)}</td></tr><tr style="background:#f1f5f9;font-weight:800;"><td>एकूण</td><td class="num">${money(totL)}</td></tr></tbody></table>
+        <table><thead><tr><th>मालमत्ता (Assets)</th><th class="num">रक्कम</th></tr></thead><tbody>${bsA.map(r=>`<tr><td>${esc(r.name)}</td><td class="num">${money(r.net)}</td></tr>`).join("")}<tr style="background:#f1f5f9;font-weight:800;"><td>एकूण</td><td class="num">${money(totA)}</td></tr></tbody></table>
+      </div>`;
+  } else {
+    const outTax = vs.filter(v=>v.voucher_type==="sale").reduce((s,v)=>s+Number(v.cgst||0)+Number(v.sgst||0)+Number(v.igst||0),0);
+    const inTax = vs.filter(v=>v.voucher_type==="purchase").reduce((s,v)=>s+Number(v.cgst||0)+Number(v.sgst||0)+Number(v.igst||0),0);
+    body = `<div class="card-head"><div class="card-title">GSTR-1 व 3B समरी</div><span class="pill pill-slate">GSTIN: ${esc(biz.gstin||"सेट नाही")}</span></div>
+      <div class="kpi-grid" style="grid-template-columns:repeat(3,1fr);">
+        <div class="kpi"><div class="kpi-label">Output GST</div><div class="kpi-val text-red">${money(outTax)}</div></div>
+        <div class="kpi"><div class="kpi-label">Input GST Credit</div><div class="kpi-val text-green">${money(inTax)}</div></div>
+        <div class="kpi"><div class="kpi-label">अंदाजे देय GST</div><div class="kpi-val text-blue">${money(outTax-inTax)}</div></div>
+      </div><p class="card-sub">* अंतिम रिटर्न फायलिंगपूर्वी सीए (CA) कडून पडताळणी करून घ्यावी.</p>`;
+  }
+
+  el.innerHTML = `<div class="card">
+    <div class="tabs">${[["daybook","रोजकीर्द"],["trial","तेरीज"],["pnl","नफा-तोटा"],["bs","ताळेबंद"],["gst","GST समरी"]].map(([k,l])=>`<button class="tab-btn ${tab===k?'active':''}" onclick="appState.reportTab='${k}';renderApp()">${l}</button>`).join("")}</div>
+    ${body}
+  </div>`;
+}
+
+async function fetchServerTrialBalance() {
+  if (appState.mode !== "cloud") return;
+  setLoading(true, "PostgreSQL मधून तेरीज पत्रक आणत आहे...");
+  try {
+    const { data, error } = await sb.rpc("get_trial_balance", { p_biz_id: appState.businessId, p_as_of: todayStr() });
+    if (error) throw error;
+    appState.serverTrialRows = data || [];
+    renderApp();
+    toast("सर्व्हरवरील अचूक तेरीज पत्रक लोड झाले!", "success");
+  } catch (e) { toast("एरर: " + (e.message || e), "danger"); }
+  finally { setLoading(false); }
+}
+
+function exportCsvDaybook() {
+  const biz = currentBiz(), vs = DB.vouchers.filter(v => v.business_id === biz.id && !v.is_deleted);
+  let csv = "\uFEFFदिनांक,क्र.,प्रकार,पार्टी,पेमेंट,करपात्र,CGST,SGST,IGST,एकूण\n";
+  vs.forEach(v => { csv += `${v.voucher_date},"${v.voucher_no}",${v.voucher_type},"${(v.party_name||"").replace(/"/g,'""')}",${v.payment_mode},${v.subtotal||0},${v.cgst||0},${v.sgst||0},${v.igst||0},${v.total_amount||0}\n`; });
+  downloadFile(biz.name.replace(/\s+/g,"_") + "_DayBook.csv", csv, "text/csv;charset=utf-8;");
+}
+function downloadFile(name, content, mime) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([content], { type: mime }));
+  a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+
+/* ==================== SPECIAL INDUSTRY MODULES ==================== */
+function renderSpecialModule(el) {
+  const biz = currentBiz();
+  if (biz.business_type === "petrol_pump") renderPetrolModule(el, biz);
+  else if (biz.business_type === "hotel") renderHotelModule(el, biz);
+  else if (biz.business_type === "trust") renderTrustModule(el, biz);
+  else el.innerHTML = `<div class="card">या व्यवसायासाठी वेगळे मोड्यूल चालू नाही.</div>`;
+}
+
+function renderPetrolModule(el, biz) {
+  const shifts = DB.pump_shifts.filter(s => s.business_id === biz.id);
+  el.innerHTML = `<div class="card"><div class="card-title" style="margin-bottom:10px;">पेट्रोल पंप — नोजल व शिफ्ट मीटर रीडिंग</div>
+    <div class="form-row-3"><div class="field"><label>इंधन</label><select id="pmFuel" class="select"><option>Petrol</option><option>Diesel</option><option>CNG</option></select></div>
+      <div class="field"><label>नोजल</label><input id="pmNozzle" class="input" value="Nozzle 1"></div>
+      <div class="field"><label>शिफ्ट</label><select id="pmShift" class="select"><option>Morning (6 AM - 2 PM)</option><option>Evening (2 PM - 10 PM)</option><option>Night</option></select></div></div>
+    <div class="form-row-3"><div class="field"><label>Opening</label><input id="pmOpen" type="number" class="input" value="12810"></div>
+      <div class="field"><label>Closing</label><input id="pmClose" type="number" class="input" value="13100"></div>
+      <div class="field"><label>Testing (लि.)</label><input id="pmTest" type="number" class="input" value="5"></div></div>
+    <div class="form-row"><div class="field"><label>दर (₹/लि.)</label><input id="pmRate" type="number" step="0.01" class="input" value="104.50"></div>
+      <div class="field"><label>टीप</label><input id="pmNote" class="input" placeholder="Cash / UPI / Fleet"></div></div>
+    <button class="btn btn-primary" onclick="savePumpShift()">शिफ्ट सेव्ह व Sale पोस्ट करा</button></div>
+    <div class="card"><div class="table-wrap"><table><thead><tr><th>दिनांक/शिफ्ट</th><th>इंधन</th><th class="num">मीटर</th><th class="num">निव्वळ लि.</th><th class="num">रक्कम</th></tr></thead>
+    <tbody>${shifts.map(s=>`<tr><td>${s.shift_date}<br><small>${esc(s.shift_name)}</small></td><td>${s.fuel_type} (${esc(s.nozzle)})</td><td class="num">${s.open_meter} → ${s.close_meter}</td><td class="num">${s.net_ltr}</td><td class="num"><strong>${money(s.amount)}</strong></td></tr>`).join("")}</tbody></table></div></div>`;
+}
+
+async function savePumpShift() {
+  if (!canWrite()) return;
+  const biz = currentBiz(), open = Number(document.getElementById("pmOpen").value||0), close = Number(document.getElementById("pmClose").value||0), test = Number(document.getElementById("pmTest").value||0), rate = Number(document.getElementById("pmRate").value||0);
+  const net = round2(close - open - test); if (net <= 0) { toast("Closing मीटर मोठे हवे.", "warning"); return; }
+  const amount = round2(net * rate), fuel = document.getElementById("pmFuel").value, nozzle = document.getElementById("pmNozzle").value;
+  const vObj = {
+    id: uuidv4(), business_id: biz.id, financial_year: biz.financial_year, voucher_no: "PP-" + String(DB.pump_shifts.length+1).padStart(3,"0"),
+    voucher_type: "sale", voucher_date: todayStr(), party_id: null, party_name: `${fuel} Shift Sale`, payment_mode: "cash", bank_id: null, contra_dir: "", state_code: biz.state_code,
+    items: [{ item_id: null, item_name: `${fuel} (${nozzle})`, hsn_sac: "2710", qty: net, rate, gst_percent: 0, taxable_amount: amount, tax_amount: 0, line_total: amount }],
+    subtotal: amount, cgst: 0, sgst: 0, igst: 0, round_off: 0, total_amount: amount, paid_amount: amount, notes: document.getElementById("pmNote").value,
+    sync_status: "pending", is_deleted: false, created_role: appState.currentRole, updated_at: new Date().toISOString()
+  };
+  await persistVoucherAtomic(vObj);
+  // SQL table pump_shifts has net_ltr as GENERATED ALWAYS -> DO NOT send net_ltr in insert!
+  const psPayload = { id: uuidv4(), business_id: biz.id, shift_date: todayStr(), shift_name: document.getElementById("pmShift").value, fuel_type: fuel, nozzle, open_meter: open, close_meter: close, testing_ltr: test, rate, amount, vehicle_note: document.getElementById("pmNote").value, voucher_id: vObj.id };
+  if (appState.mode === "cloud") {
+    const { error } = await sb.from("pump_shifts").insert(psPayload);
+    if (error) { toast("शिफ्ट सेव्ह एरर: " + error.message, "danger"); return; }
+  }
+  DB.vouchers.unshift(vObj); DB.pump_shifts.unshift({ ...psPayload, net_ltr: net });
+  saveDB(); renderApp(); toast("शिफ्ट सेव्ह झाली: " + money(amount), "success");
+}
+
+function renderHotelModule(el, biz) {
+  if (!DB.hotel_tables[biz.id]) DB.hotel_tables[biz.id] = { T1:[], T2:[], T3:[], T4:[], T5:[], T6:[], PARCEL:[] };
+  const tables = DB.hotel_tables[biz.id], sel = appState.hotelSelectedTable || "T1", order = tables[sel] || [];
+  const menu = DB.items.filter(i => i.business_id === biz.id && !i.is_deleted);
+  const sub = order.reduce((s,o) => s + Number(o.qty)*Number(o.rate), 0);
+  el.innerHTML = `<div class="card"><div class="card-title" style="margin-bottom:10px;">हॉटेल टेबल व KOT</div>
+    <div class="hotel-grid">${Object.keys(tables).map(tk => {
+      const sum = (tables[tk]||[]).reduce((s,o)=>s+o.qty*o.rate,0);
+      return `<div class="hotel-table-card ${(tables[tk]||[]).length?'busy':''} ${sel===tk?'active':''}" onclick="appState.hotelSelectedTable='${tk}';renderApp()"><strong>${tk}</strong><br><small>${sum?money(sum):"रिकामे"}</small></div>`;
+    }).join("")}</div></div>
+    <div class="grid-2">
+      <div class="card"><div class="card-title" style="margin-bottom:8px;">मेनू (${sel})</div>
+        ${menu.map(m=>`<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border);"><div><strong>${esc(m.name)}</strong><br><small>${money(m.sale_rate)}</small></div><button class="btn btn-sm btn-primary" onclick="hotelAddItem('${m.id}')">+ जोडा</button></div>`).join("")}</div>
+      <div class="card"><div class="card-title" style="margin-bottom:8px;">ऑर्डर / KOT — ${sel}</div>
+        ${order.length ? `${order.map(o=>`<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border);"><span>${esc(o.name)} × ${o.qty}</span><strong>${money(o.qty*o.rate)}</strong></div>`).join("")}
+        <div style="text-align:right;margin:10px 0;"><strong>एकूण (5% GST सह): ${money(sub*1.05)}</strong></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;"><button class="btn btn-sm btn-success" onclick="hotelSettleTable()">बिल सेव्ह</button><button class="btn btn-sm btn-danger" onclick="hotelClearTable()">रिकामे</button></div>`
+        : '<p class="text-muted">ऑर्डर नाही.</p>'}</div>
+    </div>`;
+}
+
+async function hotelSyncOrder(bizId, tk, items) {
+  if (appState.mode !== "cloud") return;
+  const { data: existing } = await sb.from("hotel_orders").select("id").eq("business_id", bizId).eq("table_code", tk).in("status", ["open","kot_sent"]).maybeSingle();
+  if (existing) {
+    await sb.from("hotel_orders").update({ items_json: items, status: items.length ? "open" : "cancelled" }).eq("id", existing.id);
+  } else if (items.length) {
+    await sb.from("hotel_orders").insert({ id: uuidv4(), business_id: bizId, table_code: tk, items_json: items, status: "open" });
+  }
+}
+
+async function hotelAddItem(itemId) {
+  if (!canWrite()) return;
+  const biz = currentBiz(), it = DB.items.find(x => x.id === itemId), tk = appState.hotelSelectedTable;
+  const ord = DB.hotel_tables[biz.id][tk];
+  const ex = ord.find(o => o.name === it.name);
+  if (ex) ex.qty++; else ord.push({ name: it.name, qty: 1, rate: Number(it.sale_rate), gst: Number(it.gst_percent||5) });
+  await hotelSyncOrder(biz.id, tk, ord);
+  saveDB(); renderApp();
+}
+
+async function hotelClearTable() {
+  const biz = currentBiz(), tk = appState.hotelSelectedTable;
+  DB.hotel_tables[biz.id][tk] = [];
+  await hotelSyncOrder(biz.id, tk, []);
+  saveDB(); renderApp();
+}
+
+async function hotelSettleTable() {
+  if (!canWrite()) return;
+  const biz = currentBiz(), tk = appState.hotelSelectedTable, ord = DB.hotel_tables[biz.id][tk];
+  if (!ord.length) return;
+  const sub = round2(ord.reduce((s,o)=>s+o.qty*o.rate,0));
+  const cgst = round2(sub * 0.025), sgst = round2(sub * 0.025);
+  const total = Math.round(sub + cgst + sgst);
+  const vObj = {
+    id: uuidv4(), business_id: biz.id, financial_year: biz.financial_year, voucher_no: "HTL-" + String(DB.vouchers.length+1).padStart(3,"0"),
+    voucher_type: "sale", voucher_date: todayStr(), party_id: null, party_name: `Table ${tk} Guest`, payment_mode: "cash", bank_id: null, contra_dir: "", state_code: biz.state_code,
+    items: ord.map(o => ({ item_id: null, item_name: o.name, hsn_sac: "9963", qty: o.qty, rate: o.rate, gst_percent: 5, taxable_amount: round2(o.qty*o.rate), tax_amount: round2(o.qty*o.rate*0.05), line_total: round2(o.qty*o.rate*1.05) })),
+    subtotal: sub, cgst, sgst, igst: 0, round_off: round2(total-(sub+cgst+sgst)), total_amount: total, paid_amount: total, notes: `Table ${tk}`,
+    sync_status: "pending", is_deleted: false, created_role: appState.currentRole, updated_at: new Date().toISOString()
+  };
+  await persistVoucherAtomic(vObj);
+  if (appState.mode === "cloud") {
+    await sb.from("hotel_orders").update({ status: "settled", voucher_id: vObj.id }).eq("business_id", biz.id).eq("table_code", tk).in("status", ["open","kot_sent"]);
+  }
+  DB.vouchers.unshift(vObj); DB.hotel_tables[biz.id][tk] = [];
+  saveDB(); renderApp(); openPrintModal(vObj.id);
+}
+
+function renderTrustModule(el, biz) {
+  const dns = DB.donations.filter(d => d.business_id === biz.id);
+  el.innerHTML = `<div class="card"><div class="card-title" style="margin-bottom:10px;">संस्था / ट्रस्ट — देणगी व 80G पावती</div>
+    <div class="form-row-3"><div class="field"><label>देणगीदार नाव *</label><input id="dnName" class="input"></div><div class="field"><label>मोबाईल</label><input id="dnPhone" class="input"></div>
+      <div class="field"><label>निधी</label><select id="dnFund" class="select"><option>शालेय विकास निधी</option><option>वार्षिक वर्गणी</option><option>बांधकाम निधी</option><option>सामान्य निधी</option></select></div></div>
+    <div class="form-row-3"><div class="field"><label>रक्कम (₹) *</label><input id="dnAmt" type="number" class="input"></div>
+      <div class="field"><label>पेमेंट</label><select id="dnMode" class="select"><option value="upi">UPI</option><option value="cash">रोख</option><option value="bank">बँक</option></select></div>
+      <div class="field"><label>80G पात्र?</label><select id="dn80" class="select"><option value="1">होय (80G)</option><option value="0">नाही</option></select></div></div>
+    <button class="btn btn-primary" onclick="saveDonation()">पावती तयार करा</button></div>
+    <div class="card"><div class="table-wrap"><table><thead><tr><th>पावती क्र.</th><th>दिनांक</th><th>देणगीदार</th><th>निधी</th><th class="num">रक्कम</th><th>80G</th></tr></thead>
+    <tbody>${dns.map(d=>`<tr><td><strong>${esc(d.receipt_no)}</strong></td><td>${d.donation_date}</td><td>${esc(d.donor_name)}</td><td>${esc(d.fund_name)}</td><td class="num"><strong>${money(d.amount)}</strong></td><td>${d.is_80g?'✓ होय':'-'}</td></tr>`).join("")}</tbody></table></div></div>`;
+}
+
+async function saveDonation() {
+  if (!canWrite()) return;
+  const biz = currentBiz(), donor = document.getElementById("dnName").value.trim(), amt = round2(document.getElementById("dnAmt").value||0);
+  if (!donor || amt <= 0) return;
+  const rno = "DN-" + String(DB.donations.length+1).padStart(3,"0"), mode = document.getElementById("dnMode").value;
+  const vObj = {
+    id: uuidv4(), business_id: biz.id, financial_year: biz.financial_year, voucher_no: rno, voucher_type: "receipt", voucher_date: todayStr(),
+    party_id: null, party_name: donor, payment_mode: mode, bank_id: null, contra_dir: "", state_code: biz.state_code, items: [],
+    subtotal: amt, cgst: 0, sgst: 0, igst: 0, round_off: 0, total_amount: amt, paid_amount: amt, notes: document.getElementById("dnFund").value,
+    sync_status: "pending", is_deleted: false, created_role: appState.currentRole, updated_at: new Date().toISOString()
+  };
+  await persistVoucherAtomic(vObj);
+  const dn = { id: uuidv4(), business_id: biz.id, donation_date: todayStr(), receipt_no: rno, donor_name: donor, phone: document.getElementById("dnPhone").value, fund_name: document.getElementById("dnFund").value, amount: amt, payment_mode: mode, is_80g: document.getElementById("dn80").value==="1", voucher_id: vObj.id };
+  if (appState.mode === "cloud") {
+    const { error } = await sb.from("donations").insert(dn);
+    if (error) { toast("एरर: " + error.message, "danger"); return; }
+  }
+  DB.vouchers.unshift(vObj); DB.donations.unshift(dn); saveDB(); renderApp(); toast("पावती तयार: " + rno, "success");
+}
+
+/* ==================== AUDIT TRAIL & RECYCLE BIN ==================== */
+function renderAudit(el) {
+  const biz = currentBiz();
+  const logs = DB.audit_logs.filter(l => l.business_id === biz.id);
+  const deleted = DB.vouchers.filter(v => v.business_id === biz.id && v.is_deleted);
+  el.innerHTML = `<div class="card">
+    <div class="tabs">
+      <button class="tab-btn ${appState.auditTab==='log'?'active':''}" onclick="appState.auditTab='log';renderApp()">Audit Trail (Tamper-Proof)</button>
+      <button class="tab-btn ${appState.auditTab==='bin'?'active':''}" onclick="appState.auditTab='bin';renderApp()">Recycle Bin (${deleted.length})</button>
+    </div>
+    ${appState.auditTab==='log' ? `<div class="table-wrap"><table><thead><tr><th>वेळ</th><th>वापरकर्ता</th><th>कृती</th><th>तपशील</th></tr></thead>
+      <tbody>${logs.map(l=>`<tr><td><small>${esc((l.created_at||"").replace("T"," ").slice(0,19))}</small></td><td><span class="pill pill-slate">${esc(l.user_role||"-")}</span></td><td><strong>${esc(l.action)}</strong></td><td>${esc(l.detail||l.table_name||"")}</td></tr>`).join("")||'<tr><td colspan="4" class="text-muted">नोंद नाही.</td></tr>'}</tbody></table></div>`
+    : `<div class="table-wrap"><table><thead><tr><th>व्हाउचर</th><th>दिनांक</th><th>पार्टी</th><th class="num">रक्कम</th><th>कृती</th></tr></thead>
+      <tbody>${deleted.map(v=>`<tr><td>${esc(v.voucher_no)}</td><td>${v.voucher_date}</td><td>${esc(v.party_name)}</td><td class="num">${money(v.total_amount)}</td><td><button class="btn btn-sm btn-success" onclick="restoreVoucher('${v.id}')">परत आणा</button></td></tr>`).join("")||'<tr><td colspan="5" style="text-align:center;" class="text-muted">रीसायकल बिन रिकामे आहे.</td></tr>'}</tbody></table></div>`}
+  </div>`;
+}
+
+async function restoreVoucher(id) {
+  if (!canWrite()) return;
+  const v = DB.vouchers.find(x => x.id === id); if (!v) return;
+  v.is_deleted = false;
+  if (appState.mode === "cloud") {
+    const { error } = await sb.from("vouchers").update({ is_deleted: false }).eq("id", id);
+    if (error) { v.is_deleted = true; toast("एरर: " + error.message, "danger"); return; }
+  }
+  saveDB(); renderApp(); toast("व्हाउचर परत आणले!", "success");
+}
+
+/* ==================== SETTINGS, SYNC & SUBSCRIPTION PAYMENT ==================== */
+function renderSettings(el) {
+  const biz = currentBiz(), ac = currentAC();
+  const sLogs = DB.sync_logs.filter(s => s.business_id === biz.id);
+  const pays = (DB.subscription_payments || []).filter(p => p.business_id === biz.id);
+
+  el.innerHTML = `<div class="grid-2">
+    <div class="card">
+      <div class="card-title" style="margin-bottom:10px;">व्यवसाय व GST सेटिंग्ज</div>
+      <div class="field"><label>व्यवसायाचे नाव</label><input id="stName" class="input" value="${esc(biz.name)}"></div>
+      <div class="form-row"><div class="field"><label>GSTIN</label><input id="stGst" class="input" value="${esc(biz.gstin||"")}"></div>
+        <div class="field"><label>GST स्कीम</label><select id="stScheme" class="select"><option value="regular" ${biz.gst_scheme==='regular'?'selected':''}>Regular</option><option value="composition" ${biz.gst_scheme==='composition'?'selected':''}>Composition</option><option value="none" ${biz.gst_scheme==='none'?'selected':''}>Non-GST</option></select></div></div>
+      <div class="form-row"><div class="field"><label>फोन</label><input id="stPhone" class="input" value="${esc(biz.phone||"")}"></div><div class="field"><label>UPI ID</label><input id="stUpi" class="input" value="${esc(biz.upi_id||"")}"></div></div>
+      <div class="field"><label>पत्ता</label><input id="stAddr" class="input" value="${esc(biz.address||"")}"></div>
+      <button class="btn btn-primary" onclick="saveBizSettings()">सेटिंग्ज सेव्ह करा</button>
+    </div>
+
+    <div class="card">
+      <div class="card-title" style="margin-bottom:10px;">रात्रीचे Auto-Sync व बॅकअप</div>
+      <div class="form-row"><div class="field"><label>Auto-Sync वेळ</label><input id="stSyncTime" type="time" class="input" value="${esc(biz.sync_time)}"></div>
+        <div class="field"><label>स्थिती</label><select id="stAutoSync" class="select"><option value="1" ${biz.auto_sync?'selected':''}>चालू (ON)</option><option value="0" ${!biz.auto_sync?'selected':''}>बंद (OFF)</option></select></div></div>
+      ${appState.mode==='local'?`<div class="field"><label>डेमो रोल तपासा</label><select class="select" onchange="appState.currentRole=this.value;renderApp()">${Object.entries(ROLE_LABELS).map(([k,v])=>`<option value="${k}" ${appState.currentRole===k?'selected':''}>${v}</option>`).join("")}</select></div>`:""}
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
+        <button class="btn btn-success" onclick="runSyncNow(false)">आत्ताच Sync करा</button>
+        <button class="btn btn-outline" onclick="exportBackupJson()">बॅकअप (JSON)</button>
+        ${appState.mode==='local'?`<label class="btn btn-outline" style="cursor:pointer;">रिस्टोअर<input type="file" accept=".json" style="display:none;" onchange="importBackupJson(this)"></label>`:""}
+      </div>
+      <div style="margin-top:10px;max-height:110px;overflow-y:auto;">
+        ${sLogs.slice(0,5).map(l=>`<div style="font-size:12px;padding:4px 0;border-bottom:1px solid var(--border);">✓ ${esc((l.synced_at||"").replace("T"," ").slice(0,16))} • ${l.records_synced} नोंदी (${esc(l.sync_mode)})</div>`).join("")}
+      </div>
+    </div>
+  </div>
+
+  ${ac ? `<div class="card">
+    <div class="card-title" style="margin-bottom:8px;">सबस्क्रिप्शन रिन्यू / UPI पेमेंट नोंद (Super Admin मंजुरीसाठी)</div>
+    <p class="card-sub" style="margin-bottom:10px;">कोड: <strong>${esc(ac.code)}</strong> • प्लॅन: ${esc(ac.plan_name)} (₹${ac.monthly_fee}/म.) • मुदत: <strong>${esc(ac.expiry_date)}</strong></p>
+    <div class="form-row-3">
+      <div class="field"><label>भरलेली रक्कम (₹)</label><input id="spAmt" type="number" class="input" value="${ac.monthly_fee||399}"></div>
+      <div class="field"><label>दिवस (उदा. 30 / 365)</label><input id="spDays" type="number" class="input" value="30"></div>
+      <div class="field"><label>UPI UTR / Reference क्र. *</label><input id="spRef" class="input" placeholder="उदा. 435211998877"></div>
+    </div>
+    <button class="btn btn-primary" onclick="submitSubscriptionPayment()">पेमेंट पडताळणीसाठी पाठवा</button>
+    ${pays.length ? `<div class="table-wrap" style="margin-top:10px;"><table><thead><tr><th>दिनांक</th><th>UTR</th><th class="num">रक्कम</th><th>स्थिती</th></tr></thead>
+      <tbody>${pays.slice(0,5).map(p=>`<tr><td>${esc(p.payment_date)}</td><td>${esc(p.payment_ref)}</td><td class="num">${money(p.amount)}</td><td><span class="pill ${p.status==='verified'?'pill-green':'pill-amber'}">${esc(p.status)}</span></td></tr>`).join("")}</tbody></table></div>` : ""}
+  </div>` : ""}`;
+}
+
+async function saveBizSettings() {
+  if (!canWrite()) return;
+  const biz = currentBiz();
+  const upd = {
+    name: document.getElementById("stName").value.trim() || biz.name,
+    gstin: document.getElementById("stGst").value.trim().toUpperCase(),
+    gst_scheme: document.getElementById("stScheme").value,
+    phone: document.getElementById("stPhone").value.trim(),
+    upi_id: document.getElementById("stUpi").value.trim(),
+    address: document.getElementById("stAddr").value.trim(),
+    sync_time: document.getElementById("stSyncTime").value || "23:00",
+    auto_sync: document.getElementById("stAutoSync").value === "1"
+  };
+  if (appState.mode === "cloud") {
+    const { error } = await sb.from("businesses").update(upd).eq("id", biz.id);
+    if (error) { toast("एरर: " + error.message, "danger"); return; }
+  }
+  Object.assign(biz, upd); saveDB(); renderApp(); toast("सेटिंग्ज सेव्ह झाल्या!", "success");
+}
+
+async function submitSubscriptionPayment() {
+  const ac = currentAC(), biz = currentBiz(); if (!ac || !biz) return;
+  const ref = document.getElementById("spRef").value.trim();
+  const amount = round2(document.getElementById("spAmt").value || 0);
+  const days_added = Math.max(1, Number(document.getElementById("spDays").value || 30));
+  if (!ref || amount <= 0) { toast("UTR क्र. आणि रक्कम आवश्यक आहे.", "warning"); return; }
+  const row = { id: uuidv4(), access_code_id: ac.id, business_id: biz.id, amount, plan_name: ac.plan_name, days_added, payment_ref: ref, payment_date: todayStr(), status: "pending", verified_by: null, notes: "UPI renewal" };
+  if (appState.mode === "cloud") {
+    const { error } = await sb.from("subscription_payments").insert(row);
+    if (error) { toast("एरर: " + error.message, "danger"); return; }
+  }
+  DB.subscription_payments = DB.subscription_payments || [];
+  DB.subscription_payments.unshift(row);
+  saveDB(); renderApp(); toast("पेमेंट नोंदवले गेले! Super Admin मंजुरीनंतर मुदत वाढेल.", "success");
+}
+
+/* ==================== SYNC ENGINE (CLOUD QUEUE + LOCAL) ==================== */
+async function runSyncNow(isAuto) {
+  if (!appState.businessId) return;
+  const biz = currentBiz();
+  const modeStr = isAuto ? "auto_nightly" : "manual";
+
+  if (appState.mode === "cloud") {
+    if (!navigator.onLine) { toast("इंटरनेट बंद आहे. नेट आल्यावर सिंक पूर्ण होईल.", "warning"); return; }
+    const queue = getOfflineQueue().filter(q => q.business_id === biz.id);
+    let synced = 0, failed = 0;
+    const remaining = getOfflineQueue().filter(q => q.business_id !== biz.id);
+    for (const q of queue) {
+      try {
+        if (q.kind === "voucher") {
+          const { error } = await sb.rpc("save_voucher_atomic", { p_voucher: q.payload.voucher, p_items: q.payload.items, p_entries: q.payload.entries });
+          if (error) throw error;
+          const lv = DB.vouchers.find(v => v.id === q.record_id); if (lv) lv.sync_status = "synced";
+        } else if (q.kind === "party") {
+          const { error } = await sb.from("parties").upsert({ ...q.payload, sync_status: "synced" });
+          if (error) throw error;
+          const lp = DB.parties.find(p => p.id === q.record_id); if (lp) lp.sync_status = "synced";
+        }
+        synced++;
+      } catch (e) { remaining.push(q); failed++; }
+    }
+    saveOfflineQueue(remaining);
+    const slog = { id: uuidv4(), business_id: biz.id, device_id: getDeviceId(), records_synced: synced, sync_mode: modeStr, status: failed ? "partial" : "success", synced_at: new Date().toISOString() };
+    await sb.from("sync_logs").insert(slog);
+    DB.sync_logs.unshift(slog);
+    try { await loadCloudBusinessData(biz.id); } catch (e) {}
+    renderApp();
+    toast(failed ? `${synced} सिंक झाले, ${failed} प्रलंबित.` : (synced ? `${synced} नोंदी क्लाउडवर सिंक झाल्या!` : "क्लाउड डेटा अद्ययावत आहे!"), failed ? "warning" : "success");
+    return;
+  }
+
+  // Local mode sync simulation
+  let count = 0;
+  DB.vouchers.forEach(v => { if (v.business_id === biz.id && v.sync_status === "pending") { v.sync_status = "synced"; count++; } });
+  DB.parties.forEach(p => { if (p.business_id === biz.id && p.sync_status === "pending") { p.sync_status = "synced"; count++; } });
+  DB.sync_logs.unshift({ id: uuidv4(), business_id: biz.id, records_synced: count, sync_mode: modeStr, status: "success", synced_at: new Date().toISOString() });
+  saveDB(); renderApp();
+  toast(count ? `${count} नोंदी सिंक झाल्या (डेमो).` : "सर्व डेटा अद्ययावत आहे.", "success");
+}
+
+window.addEventListener("online", () => {
+  if (appState.mode === "cloud" && appState.businessId && getOfflineQueue().length) {
+    toast("इंटरनेट आले — पेंडिंग नोंदी सिंक होत आहेत...", "success");
+    runSyncNow(true);
+  }
+});
+
+setInterval(() => {
+  if (!appState.businessId) return;
+  const biz = currentBiz(); if (!biz || !biz.auto_sync) return;
+  const now = new Date();
+  const hhmm = String(now.getHours()).padStart(2,"0") + ":" + String(now.getMinutes()).padStart(2,"0");
+  const stamp = todayStr() + "_" + hhmm;
+  if (hhmm === biz.sync_time && appState.lastAutoSyncDate !== stamp) {
+    appState.lastAutoSyncDate = stamp;
+    runSyncNow(true);
+  }
+}, 25000);
+
+function exportBackupJson() { downloadFile(`VyaparKhataPro_v2_Backup_${todayStr()}.json`, JSON.stringify(DB, null, 2), "application/json"); toast("JSON बॅकअप डाउनलोड झाला.", "success"); }
+function importBackupJson(inp) {
+  const f = inp.files[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = () => {
+    try { const p = JSON.parse(String(r.result)); if (!p.businesses) throw new Error("Invalid"); DB = p; saveDB(); renderApp(); toast("बॅकअप रिस्टोअर झाला!", "success"); }
+    catch (e) { toast("चुकीची बॅकअप फाईल!", "danger"); }
+  };
+  r.readAsText(f);
+}
+
+/* ==================== MODAL & BOOT ==================== */
+function showModal(html) {
+  const root = document.getElementById("modalRoot");
+  root.innerHTML = `<div class="modal-backdrop" onclick="if(event.target===this)closeModal()">${html}</div>`;
+  root.classList.remove("hidden");
+}
+function closeModal() {
+  const root = document.getElementById("modalRoot");
+  root.classList.add("hidden"); root.innerHTML = "";
+}
+
+(async function boot() {
+  const ready = initSupabase();
+  if (ready && sb) {
+    try {
+      const { data } = await sb.auth.getSession();
+      if (data && data.session && data.session.user) {
+        cloudUser = data.session.user;
+        await enterCloudSelector();
+        return;
+      }
+    } catch (e) {}
+  } else {
+    switchLoginTab("demo");
+  }
+})();
+</script>
+</body>
+</html>
